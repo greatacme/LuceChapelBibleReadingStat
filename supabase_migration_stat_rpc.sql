@@ -1,12 +1,13 @@
 -- 기간 카드: 플랜 최초 날짜 ~ LEAST(최종 완료 기록일, 플랜 최종 날짜).
 -- 그 외 통계: 플랜 최초 날짜 ~ 최종 완료 기록일(양 끝 포함).
 -- ============================================================
--- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.7.261202.1200)
+-- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.7.261202.1226)
 -- ============================================================
 -- 변경 사항:
 -- 1. [개선] 일괄 등록 제외 기준을 "1일 50장 이상(일 단위 제외)"에서 연속 등록 세션 기준(B 단순안)으로 대체:
 --    - 직전 완료 기록과 60초 이내로 이어진 연속 등록 세션 중 25장 이상 · 분당 2장 이상인 세션만 제외
---    - 같은 날 다른 시간대의 정상 등록 및 개요/월별/조별/개인 진도율은 원본 기록 유지
+--    - 월별 통계도 일괄 등록 세션 제외(pattern_records)에 포함해 시계열·패턴 기준을 통일
+--    - 같은 날 다른 시간대의 정상 등록 및 개요/조별/개인 진도율은 원본 기록 유지
 -- 2. 비하인드 통계(behind_stats) TOP 5 유지 및 추가:
 --    - 새벽 통독왕 (dawn_readers): KST 03~06시(03:00~05:59) 읽은 장수 기준 (일괄 등록 세션 제외)
 --    - 심야 통독왕 (late_night_readers): KST 23~03시(23:00~02:59) 읽은 장수 기준 (일괄 등록 세션 제외)
@@ -88,8 +89,8 @@ BEGIN
     WHERE r.completed = true
   ),
   -- 일괄 등록 세션(직전 완료와 60초 이내로 이어진 연속 등록 묶음 중
-  -- 25장 이상 & 분당 2장 이상)의 기록만 패턴 통계에서 제외.
-  -- 같은 날 다른 시간대의 정상 등록 세션 및 개요/월별/조별/개인 진도율은 원본 tgt_records를 유지.
+  -- 25장 이상 & 분당 2장 이상)의 기록만 패턴/월별 통계에서 제외.
+  -- 같은 날 다른 시간대의 정상 등록 세션 및 개요/조별/개인 진도율은 원본 tgt_records를 유지.
   record_gaps AS (
     SELECT r.*,
            EXTRACT(EPOCH FROM (
@@ -268,12 +269,12 @@ BEGIN
       FROM daily_counts ORDER BY chapters ASC, read_date ASC LIMIT 5
     ) sub
   ),
-  -- 14. 월별 차트
+  -- 14. 월별 차트 (일괄 등록 세션 제외)
   monthly_data AS (
     SELECT COALESCE(JSONB_AGG(sub), '[]'::JSONB) AS json_val
     FROM (
       SELECT read_month AS month, COUNT(*)::BIGINT AS chapters
-      FROM tgt_records
+      FROM pattern_records
       GROUP BY read_month
       ORDER BY read_month ASC
     ) sub
@@ -603,7 +604,7 @@ BEGIN
     ) sub
   )
   SELECT jsonb_build_object(
-    'stats_version', 'ver.1.7.261202.1200',
+    'stats_version', 'ver.1.7.261202.1226',
     'personal_progress', (SELECT COALESCE(JSONB_AGG(TO_JSONB(up) ORDER BY up.total_count DESC, up.nickname, up.user_id), '[]'::JSONB) FROM user_progress up),
     'ministry', jsonb_build_object(
       'code_cd', p_ministry_cd,
