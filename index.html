@@ -404,23 +404,35 @@
         
         <!-- 일자별 차트 (막대그래프) -->
         <div class="lg:col-span-2 bg-white rounded-2xl p-5 shadow-sm border border-slate-200/80 flex flex-col">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
             <div>
               <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
-                <span>일자별 읽은 장수 추이</span>
+                <span id="dailyTrendTitle">일자별 읽은 장수 추이</span>
                 <span class="text-[10px] bg-amber-100 text-amber-800 font-bold px-1.5 py-0.5 rounded">막대그래프</span>
               </h3>
-              <p class="text-xs text-slate-600">TOP 5 최다 통독일은 황금색 막대 및 배지로 강조 표시됩니다.</p>
+              <p id="dailyTrendSubtitle" class="text-xs text-slate-600">TOP 5 최다 통독일은 황금색 막대 및 배지로 강조 표시됩니다.</p>
             </div>
-            <div class="flex items-center gap-3 text-[11px]">
-              <span class="inline-flex items-center gap-1 font-medium text-slate-600">
-                <span class="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></span>
-                일반 일자
-              </span>
-              <span class="inline-flex items-center gap-1 font-bold text-amber-600">
-                <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span>
-                👑 TOP 5 날짜
-              </span>
+            <div class="flex flex-wrap items-center gap-3">
+              <div class="inline-flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200/80 text-[11px]" role="group" aria-label="일자별 차트 지표 전환">
+                <button id="dailyMetricChaptersBtn" type="button" onclick="setDailyChartMetric('chapters')"
+                  class="px-2.5 py-1 rounded-md font-bold transition bg-white text-blue-700 shadow-sm">
+                  읽은 장수
+                </button>
+                <button id="dailyMetricUsersBtn" type="button" onclick="setDailyChartMetric('users')"
+                  class="px-2.5 py-1 rounded-md font-medium transition text-slate-600 hover:text-slate-900">
+                  참여 인원수
+                </button>
+              </div>
+              <div class="flex items-center gap-3 text-[11px]">
+                <span class="inline-flex items-center gap-1 font-medium text-slate-600">
+                  <span id="dailyLegendNormalSwatch" class="w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block"></span>
+                  일반 일자
+                </span>
+                <span class="inline-flex items-center gap-1 font-bold text-amber-600">
+                  <span class="w-2.5 h-2.5 rounded-sm bg-amber-500 inline-block"></span>
+                  👑 TOP 5 날짜
+                </span>
+              </div>
             </div>
           </div>
           <div class="relative flex-1 min-h-[280px] sm:min-h-[320px]">
@@ -686,6 +698,29 @@
           </div>
 
         </div>
+
+        <!-- 7. 월별 최고 동참일 (각 달의 1위) -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-cyan-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                  <span>📅 월별 최고 동참일 (각 달의 1위)</span>
+                </h4>
+                <p class="text-xs text-slate-600 mt-0.5">초반 쏠림 없이 각 달마다 가장 많은 교인이 함께 성경을 읽은 날 (일괄 등록 제외)</p>
+              </div>
+              <span class="text-[11px] bg-cyan-50 text-cyan-800 border border-cyan-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">월별 1위</span>
+            </div>
+            <div id="behindMonthlyPeakDaysList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5">
+              <p class="text-xs text-slate-500 text-center py-4 col-span-full">불러오는 중...</p>
+            </div>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-slate-100">
+            <p class="text-[11px] leading-relaxed bg-cyan-50/60 text-cyan-900 border border-cyan-100 rounded-lg px-2.5 py-1.5">
+              <span class="font-bold">기준:</span> 각 월(KST)별 순 참여 인원수(중복 제외) 1위 일자 · 동률 시 해당일 장수·최신일 순 <span class="text-cyan-700">(일괄 등록 세션 제외)</span>
+            </p>
+          </div>
+        </div>
       </div>
 
       <!-- 그룹 결속력 세부항목별 TOP 5 -->
@@ -783,7 +818,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.8.261202.1422</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.9.261202.1453</span>
       </div>
     </div>
   </footer>
@@ -836,7 +871,8 @@
     )
 
     // 전역 상태 변수
-    const APP_VERSION = 'ver.1.8.261202.1422'
+    const APP_VERSION = 'ver.1.9.261202.1453'
+    let dailyChartMetric = 'chapters'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -940,6 +976,9 @@
       const hasIntensiveStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.intensive_readers))
       const hasPeakAttendanceStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.peak_attendance_days))
       const hasHottestHoursStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.hottest_hours))
+      const hasMonthlyPeakStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.monthly_peak_attendance_days))
+      const hasDailyUsers = !Array.isArray(dashboardData.daily_trend) || dashboardData.daily_trend.length === 0 ||
+        dashboardData.daily_trend.some(d => d && d.users !== undefined && d.users !== null)
       const hasCohesionDetails = Boolean(
         hasBehindStats &&
         dashboardData.behind_stats.group_cohesion_details &&
@@ -955,8 +994,8 @@
         dashboardData.top_days = []
         dashboardData.bottom_days = []
         dashboardData.day_of_week = []
-      } else if (!hasBehindStats || !hasLateNightStats || !hasIntensiveStats || !hasPeakAttendanceStats || !hasHottestHoursStats || !hasCohesionDetails) {
-        noticeEl.textContent = '최신 비하인드 통계(함께 읽은 날 · 가장 뜨거운 1시간 TOP 5 포함)를 표시하려면 Supabase SQL Editor에서 최신 supabase_migration_stat_rpc.sql을 적용해 주세요.'
+      } else if (!hasBehindStats || !hasLateNightStats || !hasIntensiveStats || !hasPeakAttendanceStats || !hasHottestHoursStats || !hasMonthlyPeakStats || !hasDailyUsers || !hasCohesionDetails) {
+        noticeEl.textContent = '최신 통계(일자별 참여 인원수 · 월별 최고 동참일 포함)를 표시하려면 Supabase SQL Editor에서 최신 supabase_migration_stat_rpc.sql을 적용해 주세요.'
         noticeEl.classList.remove('hidden')
       } else {
         noticeEl.classList.add('hidden')
@@ -1000,7 +1039,14 @@
       renderTopBottomDays(top_days || [], bottom_days || [])
 
       // 3. 차트 렌더링
-      renderDailyTrendBarChart(daily_trend || [], top_days || [])
+      updateDailyChartMetricUI()
+      renderDailyTrendBarChart(
+        daily_trend || [],
+        top_days || [],
+        (dashboardData.behind_stats && Array.isArray(dashboardData.behind_stats.peak_attendance_days))
+          ? dashboardData.behind_stats.peak_attendance_days
+          : []
+      )
       renderMonthlyChart(monthly || [])
       renderDowChart(day_of_week || [])
       renderHourlyChart(hourly || [])
@@ -1076,23 +1122,88 @@
       }
     }
 
-    // 1. 일자별 차트 (막대그래프 + TOP 5 날짜 황금색 강조 및 배지 표시)
-    function renderDailyTrendBarChart(data, topDays) {
+    // 1. 일자별 차트 (막대그래프 + 장수/참여 인원수 전환 + TOP 5 날짜 황금색 강조)
+    function updateDailyChartMetricUI() {
+      const chaptersBtn = document.getElementById('dailyMetricChaptersBtn')
+      const usersBtn = document.getElementById('dailyMetricUsersBtn')
+      const titleEl = document.getElementById('dailyTrendTitle')
+      const subtitleEl = document.getElementById('dailyTrendSubtitle')
+      const normalSwatchEl = document.getElementById('dailyLegendNormalSwatch')
+      const isUsers = dailyChartMetric === 'users'
+
+      if (chaptersBtn && usersBtn) {
+        chaptersBtn.className = isUsers
+          ? 'px-2.5 py-1 rounded-md font-medium transition text-slate-600 hover:text-slate-900'
+          : 'px-2.5 py-1 rounded-md font-bold transition bg-white text-blue-700 shadow-sm'
+        usersBtn.className = isUsers
+          ? 'px-2.5 py-1 rounded-md font-bold transition bg-white text-sky-700 shadow-sm'
+          : 'px-2.5 py-1 rounded-md font-medium transition text-slate-600 hover:text-slate-900'
+      }
+      if (titleEl) {
+        titleEl.textContent = isUsers ? '일자별 참여 인원수 추이' : '일자별 읽은 장수 추이'
+      }
+      if (subtitleEl) {
+        subtitleEl.textContent = isUsers
+          ? '가장 많은 교인이 함께 읽은 TOP 5 날짜가 황금색 막대로 강조 표시됩니다. (일괄 등록 제외)'
+          : 'TOP 5 최다 통독일은 황금색 막대 및 배지로 강조 표시됩니다.'
+      }
+      if (normalSwatchEl) {
+        normalSwatchEl.className = isUsers
+          ? 'w-2.5 h-2.5 rounded-sm bg-sky-600 inline-block'
+          : 'w-2.5 h-2.5 rounded-sm bg-blue-600 inline-block'
+      }
+    }
+
+    function setDailyChartMetric(metric) {
+      dailyChartMetric = metric === 'users' ? 'users' : 'chapters'
+      updateDailyChartMetricUI()
+      if (!dashboardData) return
+      renderDailyTrendBarChart(
+        dashboardData.daily_trend || [],
+        dashboardData.top_days || [],
+        (dashboardData.behind_stats && Array.isArray(dashboardData.behind_stats.peak_attendance_days))
+          ? dashboardData.behind_stats.peak_attendance_days
+          : []
+      )
+    }
+
+    function renderDailyTrendBarChart(data, topDays, peakAttendanceDays = []) {
       destroyChart('dailyTrend')
       const ctx = document.getElementById('dailyTrendChart').getContext('2d')
-      
+      const isUsers = dailyChartMetric === 'users'
+      const totalUsers = Number((dashboardData && dashboardData.overview && dashboardData.overview.total_users) || 0)
+
       const labels = data.map(d => d.date)
-      const values = data.map(d => d.chapters)
+      const values = data.map(d => isUsers ? Number(d.users || 0) : Number(d.chapters || 0))
+      const rowByDate = {}
+      data.forEach(d => { rowByDate[d.date] = d })
 
       // TOP 5 날짜 매핑 (날짜 -> 순위 1~5)
       const topMap = {}
-      topDays.forEach(t => {
-        topMap[t.date] = t.rank
-      })
+      if (isUsers) {
+        const sourceTop = peakAttendanceDays.length > 0
+          ? peakAttendanceDays
+          : [...data]
+              .filter(d => Number(d.users || 0) > 0)
+              .sort((a, b) => Number(b.users || 0) - Number(a.users || 0) || Number(b.chapters || 0) - Number(a.chapters || 0) || String(b.date).localeCompare(String(a.date)))
+              .slice(0, 5)
+              .map((d, i) => ({ rank: i + 1, date: d.date }))
+        sourceTop.forEach(t => {
+          topMap[t.date] = t.rank
+        })
+      } else {
+        topDays.forEach(t => {
+          topMap[t.date] = t.rank
+        })
+      }
 
-      // 막대 배경색 및 테두리 설정 (TOP 5는 황금색, 일반은 파란색)
-      const backgroundColors = labels.map(d => topMap[d] ? '#f59e0b' : '#3b82f6')
-      const borderColors = labels.map(d => topMap[d] ? '#b45309' : '#1d4ed8')
+      const normalBg = isUsers ? '#0284c7' : '#3b82f6'
+      const normalBorder = isUsers ? '#0369a1' : '#1d4ed8'
+      const normalHover = isUsers ? '#0369a1' : '#1e40af'
+
+      // 막대 배경색 및 테두리 설정 (TOP 5는 황금색, 일반은 파랑/하늘색)
+      const backgroundColors = labels.map(d => topMap[d] ? '#f59e0b' : normalBg)
+      const borderColors = labels.map(d => topMap[d] ? '#b45309' : normalBorder)
       const borderWidths = labels.map(d => topMap[d] ? 2 : 0)
 
       activeCharts.dailyTrend = new Chart(ctx, {
@@ -1100,13 +1211,13 @@
         data: {
           labels,
           datasets: [{
-            label: '일일 완독 장수',
+            label: isUsers ? '일일 참여 인원수' : '일일 완독 장수',
             data: values,
             backgroundColor: backgroundColors,
             borderColor: borderColors,
             borderWidth: borderWidths,
             borderRadius: 4,
-            hoverBackgroundColor: labels.map(d => topMap[d] ? '#d97706' : '#1e40af')
+            hoverBackgroundColor: labels.map(d => topMap[d] ? '#d97706' : normalHover)
           }]
         },
         options: {
@@ -1127,7 +1238,18 @@
                   const rank = topMap[d]
                   return rank ? `👑 TOP ${rank} (${d})` : d
                 },
-                label: (c) => `완료: ${Number(c.raw).toLocaleString()} 장`
+                label: (c) => {
+                  const row = rowByDate[c.label] || {}
+                  if (isUsers) {
+                    const cnt = Number(c.raw || 0)
+                    const rate = totalUsers > 0 ? ` (${(cnt / totalUsers * 100).toFixed(1)}%)` : ''
+                    const ch = Number(row.chapters || 0)
+                    return `참여: ${cnt.toLocaleString()}명${rate} · ${ch.toLocaleString()}장`
+                  }
+                  const ch = Number(c.raw || 0)
+                  const users = row.users !== undefined && row.users !== null ? ` · 참여 ${Number(row.users).toLocaleString()}명` : ''
+                  return `완료: ${ch.toLocaleString()}장${users}`
+                }
               }
             }
           },
@@ -1808,6 +1930,7 @@
       const intensiveEl = document.getElementById('behindIntensiveList')
       const peakDaysEl = document.getElementById('behindPeakDaysList')
       const hottestHoursEl = document.getElementById('behindHottestHoursList')
+      const monthlyPeakDaysEl = document.getElementById('behindMonthlyPeakDaysList')
       const syncDetailEl = document.getElementById('behindCohesionSyncList')
       const evennessDetailEl = document.getElementById('behindCohesionEvennessList')
       const coReadDetailEl = document.getElementById('behindCohesionCoReadList')
@@ -1820,6 +1943,7 @@
         if (intensiveEl) intensiveEl.innerHTML = noticeMsg
         if (peakDaysEl) peakDaysEl.innerHTML = noticeMsg
         if (hottestHoursEl) hottestHoursEl.innerHTML = noticeMsg
+        if (monthlyPeakDaysEl) monthlyPeakDaysEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4 col-span-full">최신 통계 SQL 적용 후 표시됩니다.</p>'
         renderCohesionDetailList(syncDetailEl, null, {})
         renderCohesionDetailList(evennessDetailEl, null, {})
         renderCohesionDetailList(coReadDetailEl, null, {})
@@ -2023,6 +2147,47 @@
         }
       }
 
+      // 4-4. 월별 최고 동참일 (각 달의 1위, 일괄 등록 세션 제외)
+      if (monthlyPeakDaysEl) {
+        const monthlyPeaks = behindStats.monthly_peak_attendance_days
+        if (!Array.isArray(monthlyPeaks)) {
+          monthlyPeakDaysEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4 col-span-full">최신 통계 SQL 적용 후 표시됩니다.</p>'
+        } else if (monthlyPeaks.length === 0) {
+          monthlyPeakDaysEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4 col-span-full">월별 참여 기록이 없습니다.</p>'
+        } else {
+          const maxMonthlyUsers = Math.max(...monthlyPeaks.map(item => Number(item.user_count || 0)), 0)
+          monthlyPeakDaysEl.innerHTML = monthlyPeaks.map(item => {
+            const monthStr = String(item.month || '')
+            const monthParts = monthStr.split('-')
+            const monthLabel = monthParts.length === 2
+              ? `${monthParts[0]}년 ${Number(monthParts[1])}월`
+              : monthStr
+            const userCount = Number(item.user_count || 0)
+            const rate = Number(item.participation_rate || 0).toFixed(1)
+            const chapters = Number(item.chapters || 0)
+            const dowText = item.dow ? `(${escapeHtml(item.dow)})` : ''
+            const isSeasonMax = maxMonthlyUsers > 0 && userCount === maxMonthlyUsers
+            return `
+              <div class="p-3 rounded-xl ${isSeasonMax ? 'bg-cyan-50/90 border border-cyan-300 shadow-xs' : 'bg-slate-50/80 border border-slate-200/70'} hover:border-cyan-300 transition flex flex-col justify-between gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-bold ${isSeasonMax ? 'text-cyan-900 bg-cyan-100/90' : 'text-slate-700 bg-slate-200/70'} px-2 py-0.5 rounded-full">
+                    ${isSeasonMax ? '👑 ' : ''}${escapeHtml(monthLabel)}
+                  </span>
+                  <div class="text-right shrink-0">
+                    <span class="text-sm font-extrabold ${isSeasonMax ? 'text-cyan-900' : 'text-slate-900'}">${userCount.toLocaleString()}</span>
+                    <span class="text-[10px] font-medium text-slate-600">명</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-0.5">
+                  <span class="text-xs font-bold text-slate-800">${escapeHtml(item.date || '')} <span class="font-medium text-slate-500">${dowText}</span></span>
+                </div>
+                <p class="text-[11px] text-slate-500">참여율 ${rate}% · 총 ${chapters.toLocaleString()}장</p>
+              </div>
+            `
+          }).join('')
+        }
+      }
+
       // 5. 그룹 결속력 세부항목별 TOP 5
       const details = behindStats.group_cohesion_details
       if (!details || typeof details !== 'object') {
@@ -2097,7 +2262,9 @@
         const day = d.getDay()
         const baseChapters = day === 0 ? 340 : day === 6 ? 270 : 190
         const randomVar = Math.floor(Math.sin(i * 0.4) * 45 + Math.random() * 55)
-        dailyTrend.push({ date: dStr, chapters: Math.max(60, baseChapters + randomVar) })
+        const chapters = Math.max(60, baseChapters + randomVar)
+        const users = Math.max(18, Math.round(chapters / 5.2 + (i > 50 ? 25 : 0)))
+        dailyTrend.push({ date: dStr, chapters, users })
       }
 
       const topDays = [...dailyTrend].sort((a, b) => b.chapters - a.chapters).slice(0, 5).map((d, i) => {
@@ -2271,6 +2438,16 @@
             { rank: 3, date: '2026-04-07', dow: '화', hour: 22, hour_label: '22:00~22:59', user_count: 34, total_users: 230, participation_rate: 14.8, chapters: 196 },
             { rank: 4, date: '2026-04-12', dow: '일', hour: 21, hour_label: '21:00~21:59', user_count: 31, total_users: 230, participation_rate: 13.5, chapters: 185 },
             { rank: 5, date: '2026-04-08', dow: '수', hour: 6, hour_label: '06:00~06:59', user_count: 29, total_users: 230, participation_rate: 12.6, chapters: 162 }
+          ],
+          monthly_peak_attendance_days: [
+            { month: '2026-04', date: '2026-04-06', dow: '월', user_count: 148, total_users: 230, participation_rate: 64.3, chapters: 1024 },
+            { month: '2026-05', date: '2026-05-03', dow: '일', user_count: 114, total_users: 230, participation_rate: 49.6, chapters: 742 },
+            { month: '2026-06', date: '2026-06-07', dow: '일', user_count: 98, total_users: 230, participation_rate: 42.6, chapters: 655 },
+            { month: '2026-07', date: '2026-07-05', dow: '일', user_count: 91, total_users: 230, participation_rate: 39.6, chapters: 610 },
+            { month: '2026-08', date: '2026-08-09', dow: '일', user_count: 86, total_users: 230, participation_rate: 37.4, chapters: 584 },
+            { month: '2026-09', date: '2026-09-13', dow: '일', user_count: 89, total_users: 230, participation_rate: 38.7, chapters: 602 },
+            { month: '2026-10', date: '2026-10-18', dow: '일', user_count: 94, total_users: 230, participation_rate: 40.9, chapters: 638 },
+            { month: '2026-11', date: '2026-11-29', dow: '일', user_count: 107, total_users: 230, participation_rate: 46.5, chapters: 718 }
           ],
           group_cohesion_details: {
             daily_sync_rate: rankTop5(mockCohesionBase, (a, b) =>

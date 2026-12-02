@@ -1,26 +1,28 @@
 -- 기간 카드: 플랜 최초 날짜 ~ LEAST(최종 완료 기록일, 플랜 최종 날짜).
 -- 그 외 통계: 플랜 최초 날짜 ~ 최종 완료 기록일(양 끝 포함).
 -- ============================================================
--- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.8.261202.1422)
+-- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.9.261202.1453)
 -- ============================================================
 -- 변경 사항:
--- 1. [추가] 비하인드 통계(behind_stats)에 공동체 동시 통독 하이라이트 2종 추가 (일괄 등록 세션 제외, pattern_records 기준):
+-- 1. [추가] 일자별 추이(daily_trend)에 일별 순 참여 인원수(users) 필드 추가 (일괄 등록 세션 제외, pattern_records 기준)
+-- 2. [추가] 비하인드 통계(behind_stats)에 월별 최고 동참일(monthly_peak_attendance_days: 각 달의 1위) 추가 (pattern_records 기준)
+-- 3. [유지] 비하인드 통계(behind_stats) 공동체 동시 통독 하이라이트 2종 유지:
 --    - 가장 많은 교인이 함께 읽은 날 TOP 5 (peak_attendance_days): KST 일자별 순 참여 인원수(COUNT DISTINCT user_id) 기준
 --    - 가장 뜨거운 1시간 TOP 5 (hottest_hours): KST 일자·시간대(1시간 단위) 동시 참여 인원수 기준
--- 2. [유지] 일괄 등록 제외 기준: 연속 등록 세션 기준(B 단순안)
+-- 4. [유지] 일괄 등록 제외 기준: 연속 등록 세션 기준(B 단순안)
 --    - 직전 완료 기록과 60초 이내로 이어진 연속 등록 세션 중 25장 이상 · 분당 2장 이상인 세션만 제외
---    - 월별·일자별·TOP 5·요일별·시간대별·비하인드(새벽/심야/집중/함께 읽은 날/가장 뜨거운 1시간) 모두 pattern_records 기준 통일
+--    - 월별·일자별·TOP 5·요일별·시간대별·비하인드(새벽/심야/집중/함께 읽은 날/가장 뜨거운 1시간/월별 최고 동참일) 모두 pattern_records 기준 통일
 --    - 같은 날 다른 시간대의 정상 등록 및 개요/조별/개인 진도율은 원본 기록 유지
--- 3. 비하인드 통계(behind_stats) 기존 항목 TOP 5 유지:
+-- 5. 비하인드 통계(behind_stats) 기존 항목 TOP 5 유지:
 --    - 새벽 통독왕 (dawn_readers): KST 03~06시(03:00~05:59) 읽은 장수 기준 (일괄 등록 세션 제외)
 --    - 심야 통독왕 (late_night_readers): KST 23~03시(23:00~02:59) 읽은 장수 기준 (일괄 등록 세션 제외)
 --    - 집중 통독왕 (intensive_readers): 하루 최다 집중 통독 1인 최고 일일 장수 기준 (일괄 등록 세션 제외)
 --    - 꾸준함의 달인 (consistent_readers): 전체 성도 대상, 소속 플랜 전체 일자 대비 출석률 기준
 --    - 그룹 결속력 세부항목별 (group_cohesion_details): 동반출석률(플랜 전체 일자 기준) / 진도 균형도 / 함께 읽은 날(개인 제외) 각각 TOP 5 (가중치·참여율 제외)
--- 4. 전체 통계에서 "제2청장년회" 제외
--- 5. 완독 달성일(finished_at) 고정일자 산출 및 조별 완독률 유지
--- 6. 순수 읽기 전용(STABLE) CTE 방식 유지 (테이블 변경/삭제 일체 없음)
--- 7. 버전 표기 체계: ver.major.minor.yymmdd.hh24mi
+-- 6. 전체 통계에서 "제2청장년회" 제외
+-- 7. 완독 달성일(finished_at) 고정일자 산출 및 조별 완독률 유지
+-- 8. 순수 읽기 전용(STABLE) CTE 방식 유지 (테이블 변경/삭제 일체 없음)
+-- 9. 버전 표기 체계: ver.major.minor.yymmdd.hh24mi
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION public.get_bible_reading_stats(
@@ -245,13 +247,15 @@ BEGIN
     CROSS JOIN LATERAL generate_series(rr.start_date::TIMESTAMP, rr.end_date::TIMESTAMP, INTERVAL '1 day') AS day
   ),
   daily_counts AS (
-    SELECT c.read_date, COUNT(r.id)::BIGINT AS chapters
+    SELECT c.read_date,
+           COUNT(r.id)::BIGINT AS chapters,
+           COUNT(DISTINCT r.user_id)::INT AS users
     FROM calendar_days c
     LEFT JOIN pattern_records r ON r.read_date = c.read_date
     GROUP BY c.read_date
   ),
   daily_trend AS (
-    SELECT COALESCE(JSONB_AGG(jsonb_build_object('date', read_date::TEXT, 'chapters', chapters) ORDER BY read_date), '[]'::JSONB) AS json_val
+    SELECT COALESCE(JSONB_AGG(jsonb_build_object('date', read_date::TEXT, 'chapters', chapters, 'users', users) ORDER BY read_date), '[]'::JSONB) AS json_val
     FROM daily_counts
   ),
   top_days AS (
@@ -653,9 +657,43 @@ BEGIN
       ORDER BY COUNT(DISTINCT r.user_id) DESC, COUNT(*) DESC, r.read_date DESC, r.hour_num ASC
       LIMIT 5
     ) sub
+  ),
+  -- 25. 비하인드 통계 6: 월별 최고 동참일 (각 달의 1위, 일괄 등록 세션 제외, pattern_records 기준)
+  behind_monthly_peak_attendance_days AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY month ASC), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT month,
+             date,
+             dow,
+             user_count,
+             total_users,
+             participation_rate,
+             chapters
+      FROM (
+        SELECT r.read_month AS month,
+               r.read_date::TEXT AS date,
+               (ARRAY['일','월','화','수','목','금','토'])[EXTRACT(DOW FROM r.read_date)::INT + 1] AS dow,
+               COUNT(DISTINCT r.user_id)::INT AS user_count,
+               (SELECT COUNT(*)::INT FROM tgt_users) AS total_users,
+               CASE WHEN (SELECT COUNT(*) FROM tgt_users) > 0
+                    THEN ROUND(COUNT(DISTINCT r.user_id)::NUMERIC / (SELECT COUNT(*) FROM tgt_users) * 100, 1)
+                    ELSE 0
+               END AS participation_rate,
+               COUNT(*)::BIGINT AS chapters,
+               ROW_NUMBER() OVER (
+                 PARTITION BY r.read_month
+                 ORDER BY COUNT(DISTINCT r.user_id) DESC, COUNT(*) DESC, r.read_date DESC
+               ) AS rn
+        FROM pattern_records r
+        GROUP BY r.read_month, r.read_date
+        HAVING COUNT(DISTINCT r.user_id) > 0
+      ) ranked
+      WHERE rn = 1
+      ORDER BY month ASC
+    ) sub
   )
   SELECT jsonb_build_object(
-    'stats_version', 'ver.1.8.261202.1422',
+    'stats_version', 'ver.1.9.261202.1453',
     'personal_progress', (SELECT COALESCE(JSONB_AGG(TO_JSONB(up) ORDER BY up.total_count DESC, up.nickname, up.user_id), '[]'::JSONB) FROM user_progress up),
     'ministry', jsonb_build_object(
       'code_cd', p_ministry_cd,
@@ -683,6 +721,7 @@ BEGIN
       'consistent_readers', (SELECT json_val FROM behind_consistent_readers),
       'peak_attendance_days', (SELECT json_val FROM behind_peak_attendance_days),
       'hottest_hours', (SELECT json_val FROM behind_hottest_hours),
+      'monthly_peak_attendance_days', (SELECT json_val FROM behind_monthly_peak_attendance_days),
       'group_cohesion_details', jsonb_build_object(
         'daily_sync_rate', (SELECT json_val FROM behind_cohesion_daily_sync),
         'evenness_rate', (SELECT json_val FROM behind_cohesion_evenness),
