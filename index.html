@@ -548,7 +548,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
         <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
           <span>✨ 비하인드 통계</span>
-          <span class="text-xs font-normal text-slate-600">통독 데이터 속에 숨겨진 성도·그룹별 TOP 5 하이라이트</span>
+          <span class="text-xs font-normal text-slate-600">통독 데이터 속에 숨겨진 성도·공동체·그룹별 TOP 5 하이라이트</span>
         </h2>
       </div>
 
@@ -626,6 +626,66 @@
           </div>
         </div>
 
+      </div>
+
+      <!-- 공동체 동시 통독 하이라이트 TOP 5 -->
+      <div class="pt-2 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-1.5">
+            <span>🤝 공동체 동시 통독 하이라이트 TOP 5</span>
+          </h3>
+          <p class="text-xs text-slate-600">가장 많은 교인이 같은 날 · 같은 시간에 함께 성경을 읽은 순간 (일괄 등록 제외)</p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+          <!-- 5. 가장 많은 교인이 함께 읽은 날 TOP 5 -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-sky-200/80 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>🙌 가장 많은 교인이 함께 읽은 날 TOP 5</span>
+                  </h4>
+                  <p class="text-xs text-slate-600 mt-0.5">하루 동안 가장 많은 교인이 함께 통독한 날 (일괄 등록 제외)</p>
+                </div>
+                <span class="text-[11px] bg-sky-50 text-sky-800 border border-sky-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">1일 최다 참여</span>
+              </div>
+              <div id="behindPeakDaysList" class="space-y-2">
+                <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100">
+              <p class="text-[11px] leading-relaxed bg-sky-50/60 text-sky-900 border border-sky-100 rounded-lg px-2.5 py-1.5">
+                <span class="font-bold">기준:</span> KST 일자별 순 참여 인원수(중복 제외) 내림차순 · 동률 시 해당일 장수·최신일 순 <span class="text-sky-700">(일괄 등록 세션 제외)</span>
+              </p>
+            </div>
+          </div>
+
+          <!-- 6. 가장 뜨거운 1시간 TOP 5 -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-orange-200/80 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>⚡ 가장 뜨거운 1시간 TOP 5</span>
+                  </h4>
+                  <p class="text-xs text-slate-600 mt-0.5">같은 날·같은 시간대(1시간)에 가장 많은 교인이 동시 통독한 순간 (일괄 등록 제외)</p>
+                </div>
+                <span class="text-[11px] bg-orange-50 text-orange-800 border border-orange-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">1시간 동시 통독</span>
+              </div>
+              <div id="behindHottestHoursList" class="space-y-2">
+                <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+              </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100">
+              <p class="text-[11px] leading-relaxed bg-orange-50/60 text-orange-900 border border-orange-100 rounded-lg px-2.5 py-1.5">
+                <span class="font-bold">기준:</span> KST 일자·시간대(00~59분)별 순 참여 인원수 내림차순 · 동률 시 장수·최신일 순 <span class="text-orange-700">(일괄 등록 세션 제외)</span>
+              </p>
+            </div>
+          </div>
+
+        </div>
       </div>
 
       <!-- 그룹 결속력 세부항목별 TOP 5 -->
@@ -723,7 +783,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.7.261202.1340</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.8.261202.1422</span>
       </div>
     </div>
   </footer>
@@ -776,7 +836,7 @@
     )
 
     // 전역 상태 변수
-    const APP_VERSION = 'ver.1.7.261202.1340'
+    const APP_VERSION = 'ver.1.8.261202.1422'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -878,6 +938,8 @@
       const hasBehindStats = Boolean(dashboardData.behind_stats && typeof dashboardData.behind_stats === 'object')
       const hasLateNightStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.late_night_readers))
       const hasIntensiveStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.intensive_readers))
+      const hasPeakAttendanceStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.peak_attendance_days))
+      const hasHottestHoursStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.hottest_hours))
       const hasCohesionDetails = Boolean(
         hasBehindStats &&
         dashboardData.behind_stats.group_cohesion_details &&
@@ -893,8 +955,8 @@
         dashboardData.top_days = []
         dashboardData.bottom_days = []
         dashboardData.day_of_week = []
-      } else if (!hasBehindStats || !hasLateNightStats || !hasIntensiveStats || !hasCohesionDetails) {
-        noticeEl.textContent = '최신 비하인드 통계(심야·집중 통독왕 · 결속력 세부항목 TOP 5)를 표시하려면 Supabase SQL Editor에서 최신 supabase_migration_stat_rpc.sql을 적용해 주세요.'
+      } else if (!hasBehindStats || !hasLateNightStats || !hasIntensiveStats || !hasPeakAttendanceStats || !hasHottestHoursStats || !hasCohesionDetails) {
+        noticeEl.textContent = '최신 비하인드 통계(함께 읽은 날 · 가장 뜨거운 1시간 TOP 5 포함)를 표시하려면 Supabase SQL Editor에서 최신 supabase_migration_stat_rpc.sql을 적용해 주세요.'
         noticeEl.classList.remove('hidden')
       } else {
         noticeEl.classList.add('hidden')
@@ -1644,6 +1706,16 @@
           'bg-rose-600 text-white shadow-sm',
           'bg-rose-500 text-white',
           'bg-rose-300 text-rose-950'
+        ],
+        sky: [
+          'bg-sky-600 text-white shadow-sm',
+          'bg-sky-500 text-white',
+          'bg-sky-300 text-sky-950'
+        ],
+        orange: [
+          'bg-orange-600 text-white shadow-sm',
+          'bg-orange-500 text-white',
+          'bg-orange-300 text-orange-950'
         ]
       }
       const cls = rank <= 3
@@ -1734,6 +1806,8 @@
       const nightEl = document.getElementById('behindNightList')
       const consistentEl = document.getElementById('behindConsistentList')
       const intensiveEl = document.getElementById('behindIntensiveList')
+      const peakDaysEl = document.getElementById('behindPeakDaysList')
+      const hottestHoursEl = document.getElementById('behindHottestHoursList')
       const syncDetailEl = document.getElementById('behindCohesionSyncList')
       const evennessDetailEl = document.getElementById('behindCohesionEvennessList')
       const coReadDetailEl = document.getElementById('behindCohesionCoReadList')
@@ -1744,6 +1818,8 @@
         nightEl.innerHTML = noticeMsg
         consistentEl.innerHTML = noticeMsg
         if (intensiveEl) intensiveEl.innerHTML = noticeMsg
+        if (peakDaysEl) peakDaysEl.innerHTML = noticeMsg
+        if (hottestHoursEl) hottestHoursEl.innerHTML = noticeMsg
         renderCohesionDetailList(syncDetailEl, null, {})
         renderCohesionDetailList(evennessDetailEl, null, {})
         renderCohesionDetailList(coReadDetailEl, null, {})
@@ -1857,6 +1933,89 @@
                 <div class="text-right shrink-0">
                   <span class="text-sm font-extrabold text-amber-900">${chapters.toLocaleString()}</span>
                   <span class="text-[10px] font-medium text-slate-600">장</span>
+                </div>
+              </div>
+            `
+          }).join('')
+        }
+      }
+
+      // 4-2. 가장 많은 교인이 함께 읽은 날 TOP 5 (일괄 등록 세션 제외)
+      if (peakDaysEl) {
+        const peakDays = behindStats.peak_attendance_days
+        if (!Array.isArray(peakDays)) {
+          peakDaysEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">최신 통계 SQL 적용 후 표시됩니다.</p>'
+        } else if (peakDays.length === 0) {
+          peakDaysEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">일자별 참여 기록이 없습니다.</p>'
+        } else {
+          peakDaysEl.innerHTML = peakDays.map((item, idx) => {
+            const rank = Number(item.rank || idx + 1)
+            const userCount = Number(item.user_count || 0)
+            const totalUsers = Number(item.total_users || 0)
+            const rate = Number(item.participation_rate || 0).toFixed(1)
+            const chapters = Number(item.chapters || 0)
+            const dowText = item.dow ? `(${escapeHtml(item.dow)})` : ''
+            const ratioText = totalUsers > 0
+              ? `전체 ${totalUsers.toLocaleString()}명 중 ${rate}% 참여 · 총 ${chapters.toLocaleString()}장`
+              : `참여율 ${rate}% · 총 ${chapters.toLocaleString()}장`
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rank === 1 ? 'bg-sky-50/80 border border-sky-200' : 'bg-slate-50/80 border border-slate-200/70'} hover:border-sky-300 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${getBehindRankBadge(rank, 'sky')}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-slate-900">${escapeHtml(item.date || '')}</span>
+                      ${dowText ? `<span class="text-[10px] font-medium text-sky-800 bg-sky-100/80 px-1.5 py-0.5 rounded">${dowText}</span>` : ''}
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${ratioText}</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-sm font-extrabold text-sky-900">${userCount.toLocaleString()}</span>
+                  <span class="text-[10px] font-medium text-slate-600">명</span>
+                </div>
+              </div>
+            `
+          }).join('')
+        }
+      }
+
+      // 4-3. 가장 뜨거운 1시간 TOP 5 (특정 날짜·1시간 단위 동시 통독 인원, 일괄 등록 세션 제외)
+      if (hottestHoursEl) {
+        const hottestHours = behindStats.hottest_hours
+        if (!Array.isArray(hottestHours)) {
+          hottestHoursEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">최신 통계 SQL 적용 후 표시됩니다.</p>'
+        } else if (hottestHours.length === 0) {
+          hottestHoursEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">시간대별 동시 통독 기록이 없습니다.</p>'
+        } else {
+          hottestHoursEl.innerHTML = hottestHours.map((item, idx) => {
+            const rank = Number(item.rank || idx + 1)
+            const userCount = Number(item.user_count || 0)
+            const totalUsers = Number(item.total_users || 0)
+            const rate = Number(item.participation_rate || 0).toFixed(1)
+            const chapters = Number(item.chapters || 0)
+            const dowText = item.dow ? `(${escapeHtml(item.dow)})` : ''
+            const hourLabel = item.hour_label
+              ? escapeHtml(item.hour_label)
+              : `${String(Number(item.hour || 0)).padStart(2, '0')}:00~${String(Number(item.hour || 0)).padStart(2, '0')}:59`
+            const subtext = totalUsers > 0
+              ? `전체 ${totalUsers.toLocaleString()}명 중 ${rate}% 동시 참여 · 총 ${chapters.toLocaleString()}장`
+              : `동시 참여율 ${rate}% · 총 ${chapters.toLocaleString()}장`
+            return `
+              <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rank === 1 ? 'bg-orange-50/80 border border-orange-200' : 'bg-slate-50/80 border border-slate-200/70'} hover:border-orange-300 transition">
+                <div class="flex items-center gap-2 min-w-0">
+                  ${getBehindRankBadge(rank, 'orange')}
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-xs font-bold text-slate-900">${escapeHtml(item.date || '')} ${dowText}</span>
+                      <span class="text-[10px] font-semibold text-orange-800 bg-orange-100/80 px-1.5 py-0.5 rounded">${hourLabel}</span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 mt-0.5">${subtext}</p>
+                  </div>
+                </div>
+                <div class="text-right shrink-0">
+                  <span class="text-sm font-extrabold text-orange-900">${userCount.toLocaleString()}</span>
+                  <span class="text-[10px] font-medium text-slate-600">명</span>
                 </div>
               </div>
             `
@@ -2098,6 +2257,20 @@
             { rank: 3, user_id: 'mock-i3', nickname: '김소윤', group_nm: '개인', chapters: 68, best_date: '2026-06-07', span_minutes: 369, total_chapters: 478 },
             { rank: 4, user_id: 'mock-i4', nickname: '강성원', group_nm: '개인', chapters: 54, best_date: '2026-11-22', span_minutes: 669, total_chapters: 243 },
             { rank: 5, user_id: 'mock-i5', nickname: '손영아', group_nm: '개인', chapters: 48, best_date: '2026-09-29', span_minutes: 367, total_chapters: 821 }
+          ],
+          peak_attendance_days: [
+            { rank: 1, date: '2026-04-06', dow: '월', user_count: 148, total_users: 230, participation_rate: 64.3, chapters: 1024 },
+            { rank: 2, date: '2026-04-07', dow: '화', user_count: 136, total_users: 230, participation_rate: 59.1, chapters: 892 },
+            { rank: 3, date: '2026-04-08', dow: '수', user_count: 129, total_users: 230, participation_rate: 56.1, chapters: 835 },
+            { rank: 4, date: '2026-04-12', dow: '일', user_count: 121, total_users: 230, participation_rate: 52.6, chapters: 780 },
+            { rank: 5, date: '2026-05-03', dow: '일', user_count: 114, total_users: 230, participation_rate: 49.6, chapters: 742 }
+          ],
+          hottest_hours: [
+            { rank: 1, date: '2026-04-06', dow: '월', hour: 22, hour_label: '22:00~22:59', user_count: 42, total_users: 230, participation_rate: 18.3, chapters: 268 },
+            { rank: 2, date: '2026-04-06', dow: '월', hour: 7, hour_label: '07:00~07:59', user_count: 37, total_users: 230, participation_rate: 16.1, chapters: 214 },
+            { rank: 3, date: '2026-04-07', dow: '화', hour: 22, hour_label: '22:00~22:59', user_count: 34, total_users: 230, participation_rate: 14.8, chapters: 196 },
+            { rank: 4, date: '2026-04-12', dow: '일', hour: 21, hour_label: '21:00~21:59', user_count: 31, total_users: 230, participation_rate: 13.5, chapters: 185 },
+            { rank: 5, date: '2026-04-08', dow: '수', hour: 6, hour_label: '06:00~06:59', user_count: 29, total_users: 230, participation_rate: 12.6, chapters: 162 }
           ],
           group_cohesion_details: {
             daily_sync_rate: rankTop5(mockCohesionBase, (a, b) =>
