@@ -543,6 +543,142 @@
       </div>
     </section>
 
+    <!-- 5. 비하인드 통계 (성도 TOP 5 & 그룹 결속력 세부항목 TOP 5) -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+          <span>✨ 비하인드 통계</span>
+          <span class="text-xs font-normal text-slate-600">통독 데이터 속에 숨겨진 성도·그룹별 TOP 5 하이라이트</span>
+        </h2>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- 1. 새벽시간에 제일 많이 읽은 성도 TOP 5 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-indigo-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                  <span>🌅 새벽 통독왕 TOP 5</span>
+                </h3>
+                <p class="text-xs text-slate-600 mt-0.5">새벽시간(03:00~05:59)에 가장 많이 읽은 성도 (1일 50장 이상 제외)</p>
+              </div>
+              <span class="text-[11px] bg-indigo-50 text-indigo-800 border border-indigo-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">KST 03~06시</span>
+            </div>
+            <div id="behindDawnList" class="space-y-2">
+              <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. 심야시간에 제일 많이 읽은 성도 TOP 5 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-blue-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                  <span>🌙 심야 통독왕 TOP 5</span>
+                </h3>
+                <p class="text-xs text-slate-600 mt-0.5">심야시간(23:00~01:59)에 가장 많이 읽은 성도 (1일 50장 이상 제외)</p>
+              </div>
+              <span class="text-[11px] bg-blue-50 text-blue-900 border border-blue-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">KST 23~02시</span>
+            </div>
+            <div id="behindNightList" class="space-y-2">
+              <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. 꾸준하게 읽은 성도 TOP 5 -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-200/80 flex flex-col justify-between">
+          <div>
+            <div class="flex items-start justify-between gap-2 mb-3">
+              <div>
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                  <span>📆 꾸준함의 달인 TOP 5</span>
+                </h3>
+                <p class="text-xs text-slate-600 mt-0.5">전체 성도 중 소속 플랜 전체 일자 대비 출석률이 가장 높은 성도</p>
+              </div>
+              <span class="text-[11px] bg-emerald-50 text-emerald-800 border border-emerald-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">전체 성도 · 출석률</span>
+            </div>
+            <div id="behindConsistentList" class="space-y-2">
+              <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- 그룹 결속력 세부항목별 TOP 5 -->
+      <div class="pt-2 space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1 px-1">
+          <h3 class="text-sm sm:text-base font-bold text-slate-800 flex items-center gap-1.5">
+            <span>🔎 그룹 결속력 세부항목별 TOP 5</span>
+          </h3>
+          <p class="text-xs text-slate-600">동반출석률 · 진도 균형도 · 함께 읽은 날별 순위 (2인 이상 그룹)</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+          <!-- 세부 1: 동반출석률 TOP 5 -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-teal-200/80 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>💫 동반출석률 TOP 5</span>
+                  </h4>
+                  <p class="text-xs text-slate-600 mt-0.5">소속 플랜 전체 일자 대비 매일 평균 함께 읽은 조원 비율</p>
+                </div>
+                <span class="text-[11px] bg-teal-50 text-teal-800 border border-teal-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">플랜 출석률</span>
+              </div>
+              <div id="behindCohesionSyncList" class="space-y-2">
+                <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 세부 2: 진도 균형도 TOP 5 -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-purple-200/80 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>⚖️ 진도 균형도 TOP 5</span>
+                  </h4>
+                  <p class="text-xs text-slate-600 mt-0.5">소수 독주 없이 조원 간 읽은 장수가 고른 정도</p>
+                </div>
+                <span class="text-[11px] bg-purple-50 text-purple-800 border border-purple-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">장수 균일도</span>
+              </div>
+              <div id="behindCohesionEvennessList" class="space-y-2">
+                <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 세부 3: 함께 읽은 날 TOP 5 -->
+          <div class="bg-white rounded-2xl p-5 shadow-sm border border-rose-200/80 flex flex-col justify-between">
+            <div>
+              <div class="flex items-start justify-between gap-2 mb-3">
+                <div>
+                  <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+                    <span>🗓️ 함께 읽은 날 TOP 5</span>
+                  </h4>
+                  <p class="text-xs text-slate-600 mt-0.5">조원 2명 이상이 같은 날 함께 통독한 일수 (개인 그룹 제외)</p>
+                </div>
+                <span class="text-[11px] bg-rose-50 text-rose-800 border border-rose-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">2인 이상 동시통독</span>
+              </div>
+              <div id="behindCohesionCoReadList" class="space-y-2">
+                <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- 푸터 -->
@@ -554,7 +690,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver 1.5.2026.1122</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.6.261202.1025</span>
       </div>
     </div>
   </footer>
@@ -607,6 +743,7 @@
     )
 
     // 전역 상태 변수
+    const APP_VERSION = 'ver.1.6.261202.1025'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -702,14 +839,31 @@
       }
 
       // 화면 렌더링
-      const isCurrentStats = dashboardData.stats_version === '1.3.2026.1103' && dashboardData.period_basis === 'plan_start_capped_card_end'
-      document.getElementById('statsUpdateNotice').classList.toggle('hidden', isCurrentStats)
-      if (!isCurrentStats) {
+      const versionStr = String(dashboardData.stats_version || '')
+      const hasCurrentPeriodStats = dashboardData.period_basis === 'plan_start_capped_card_end' &&
+        (versionStr === '1.3.2026.1103' || /^ver\.1\.\d+\.\d{6}\.\d{4}$/.test(versionStr))
+      const hasBehindStats = Boolean(dashboardData.behind_stats && typeof dashboardData.behind_stats === 'object')
+      const hasLateNightStats = Boolean(hasBehindStats && Array.isArray(dashboardData.behind_stats.late_night_readers))
+      const hasCohesionDetails = Boolean(
+        hasBehindStats &&
+        dashboardData.behind_stats.group_cohesion_details &&
+        typeof dashboardData.behind_stats.group_cohesion_details === 'object'
+      )
+      const noticeEl = document.getElementById('statsUpdateNotice')
+
+      if (!hasCurrentPeriodStats) {
+        noticeEl.textContent = '최신 통계 SQL 함수를 적용해 주세요. 시즌별 플랜 시작일 기준 기간·일평균 및 통계는 SQL 적용 후 표시됩니다.'
+        noticeEl.classList.remove('hidden')
         dashboardData.overview = { ...dashboardData.overview, start_date: null, end_date: null, elapsed_days: null, daily_avg_per_user: null }
         dashboardData.daily_trend = []
         dashboardData.top_days = []
         dashboardData.bottom_days = []
         dashboardData.day_of_week = []
+      } else if (!hasBehindStats || !hasLateNightStats || !hasCohesionDetails) {
+        noticeEl.textContent = '비하인드 통계(심야 통독왕 · 결속력 세부항목 TOP 5)를 표시하려면 Supabase SQL Editor에서 최신 supabase_migration_stat_rpc.sql을 적용해 주세요.'
+        noticeEl.classList.remove('hidden')
+      } else {
+        noticeEl.classList.add('hidden')
       }
       renderDashboard()
     }
@@ -765,6 +919,9 @@
       document.getElementById('tabNtCount').textContent = Number(overview.nt_finishers_cnt || 0).toLocaleString()
 
       renderFinishersTable()
+
+      // 6. 비하인드 통계 렌더링
+      renderBehindStats(dashboardData.behind_stats)
     }
 
     // =========================================================================
@@ -1385,6 +1542,266 @@
     }
 
     // =========================================================================
+    // 7. 비하인드 통계 렌더링 (성도 TOP 5 & 그룹 결속력 TOP 5)
+    // =========================================================================
+    function getBehindRankBadge(rank, theme) {
+      const topStyles = {
+        indigo: [
+          'bg-indigo-600 text-white shadow-sm',
+          'bg-indigo-500 text-white',
+          'bg-indigo-300 text-indigo-950'
+        ],
+        blue: [
+          'bg-blue-700 text-white shadow-sm',
+          'bg-blue-600 text-white',
+          'bg-blue-300 text-blue-950'
+        ],
+        emerald: [
+          'bg-emerald-600 text-white shadow-sm',
+          'bg-emerald-500 text-white',
+          'bg-emerald-300 text-emerald-950'
+        ],
+        teal: [
+          'bg-teal-600 text-white shadow-sm',
+          'bg-teal-500 text-white',
+          'bg-teal-300 text-teal-950'
+        ],
+        purple: [
+          'bg-purple-600 text-white shadow-sm',
+          'bg-purple-500 text-white',
+          'bg-purple-300 text-purple-950'
+        ],
+        rose: [
+          'bg-rose-600 text-white shadow-sm',
+          'bg-rose-500 text-white',
+          'bg-rose-300 text-rose-950'
+        ]
+      }
+      const cls = rank <= 3
+        ? (topStyles[theme] || topStyles.indigo)[rank - 1]
+        : 'bg-slate-100 border border-slate-300 text-slate-600'
+      return `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${cls}">${rank}</span>`
+    }
+
+    function renderTimeReaderList(el, list, opts) {
+      if (!el) return
+      if (!Array.isArray(list)) {
+        el.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">최신 통계 SQL 적용 후 표시됩니다.</p>'
+        return
+      }
+      if (list.length === 0) {
+        el.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">${escapeHtml(opts.emptyMessage)}</p>`
+        return
+      }
+      el.innerHTML = list.map((item, idx) => {
+        const rank = Number(item.rank || idx + 1)
+        const chapters = Number(item.chapters || 0)
+        const days = Number(item[opts.daysField] || 0)
+        const ratio = Number(item[opts.ratioField] || 0).toFixed(1)
+        const rowTone = rank === 1
+          ? `${opts.topBg} border ${opts.topBorder}`
+          : 'bg-slate-50/80 border border-slate-200/70'
+        return `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rowTone} ${opts.hoverBorder} transition">
+            <div class="flex items-center gap-2 min-w-0">
+              ${getBehindRankBadge(rank, opts.theme)}
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.nickname)}</span>
+                  <span class="text-[10px] font-medium ${opts.badgeCls} px-1.5 py-0.5 rounded">${escapeHtml(item.group_nm || '개인')}</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">${days.toLocaleString()}일 ${escapeHtml(opts.daysLabel)} · ${escapeHtml(opts.ratioLabel)} ${ratio}%</p>
+              </div>
+            </div>
+            <div class="text-right shrink-0">
+              <span class="text-sm font-extrabold ${opts.valueColor}">${chapters.toLocaleString()}</span>
+              <span class="text-[10px] font-medium text-slate-600">장</span>
+            </div>
+          </div>
+        `
+      }).join('')
+    }
+
+    function renderCohesionDetailList(el, list, opts) {
+      if (!el) return
+      if (!Array.isArray(list)) {
+        el.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">최신 통계 SQL 적용 후 표시됩니다.</p>'
+        return
+      }
+      if (list.length === 0) {
+        el.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">${escapeHtml(opts.emptyMessage || '조건에 해당하는 그룹(2인 이상) 기록이 없습니다.')}</p>`
+        return
+      }
+      const maxValue = Math.max(...list.map(item => Number(opts.getRawValue(item) || 0)), 1)
+      el.innerHTML = list.map((item, idx) => {
+        const rank = Number(item.rank || idx + 1)
+        const barWidth = Math.min(100, Math.max(0, opts.getBarWidth(item, maxValue)))
+        const rowTone = rank === 1
+          ? `${opts.topBg} border ${opts.topBorder}`
+          : 'bg-slate-50/80 border border-slate-200/70'
+        return `
+          <div class="p-2.5 rounded-xl ${rowTone} ${opts.hoverBorder} transition space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getBehindRankBadge(rank, opts.theme)}
+                <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.group_nm)}</span>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-sm font-extrabold ${opts.valueColor}">${escapeHtml(opts.formatValue(item))}</span>
+                <span class="text-[10px] font-medium text-slate-600">${escapeHtml(opts.unit)}</span>
+              </div>
+            </div>
+            <div class="w-full ${opts.trackColor} h-1.5 rounded-full overflow-hidden">
+              <div class="${opts.barColor} h-full rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+            </div>
+            <p class="text-[10px] text-slate-600">${opts.getSubtext(item)}</p>
+          </div>
+        `
+      }).join('')
+    }
+
+    function renderBehindStats(behindStats) {
+      const dawnEl = document.getElementById('behindDawnList')
+      const nightEl = document.getElementById('behindNightList')
+      const consistentEl = document.getElementById('behindConsistentList')
+      const syncDetailEl = document.getElementById('behindCohesionSyncList')
+      const evennessDetailEl = document.getElementById('behindCohesionEvennessList')
+      const coReadDetailEl = document.getElementById('behindCohesionCoReadList')
+
+      if (!behindStats || typeof behindStats !== 'object') {
+        const noticeMsg = '<p class="text-xs text-slate-500 text-center py-4">최신 통계 SQL 적용 후 표시됩니다.</p>'
+        dawnEl.innerHTML = noticeMsg
+        nightEl.innerHTML = noticeMsg
+        consistentEl.innerHTML = noticeMsg
+        renderCohesionDetailList(syncDetailEl, null, {})
+        renderCohesionDetailList(evennessDetailEl, null, {})
+        renderCohesionDetailList(coReadDetailEl, null, {})
+        return
+      }
+
+      const consistentReaders = Array.isArray(behindStats.consistent_readers) ? behindStats.consistent_readers : []
+
+      // 1. 새벽 통독왕 TOP 5 (KST 03:00~05:59)
+      renderTimeReaderList(dawnEl, behindStats.dawn_readers, {
+        theme: 'indigo',
+        topBg: 'bg-indigo-50/80',
+        topBorder: 'border-indigo-200',
+        hoverBorder: 'hover:border-indigo-300',
+        badgeCls: 'text-indigo-800 bg-indigo-100/80',
+        valueColor: 'text-indigo-900',
+        daysField: 'dawn_days',
+        ratioField: 'dawn_ratio',
+        daysLabel: '새벽',
+        ratioLabel: '새벽비중',
+        emptyMessage: '새벽 시간대(03:00~05:59) 통독 기록이 없습니다.'
+      })
+
+      // 2. 심야 통독왕 TOP 5 (KST 23:00~01:59)
+      renderTimeReaderList(nightEl, behindStats.late_night_readers, {
+        theme: 'blue',
+        topBg: 'bg-blue-50/80',
+        topBorder: 'border-blue-200',
+        hoverBorder: 'hover:border-blue-300',
+        badgeCls: 'text-blue-900 bg-blue-100/80',
+        valueColor: 'text-blue-950',
+        daysField: 'night_days',
+        ratioField: 'night_ratio',
+        daysLabel: '심야',
+        ratioLabel: '심야비중',
+        emptyMessage: '심야 시간대(23:00~01:59) 통독 기록이 없습니다.'
+      })
+
+      // 3. 꾸준함의 달인 TOP 5 (전체 성도 대상, 소속 플랜 전체 일자 대비 출석률 기준)
+      if (consistentReaders.length === 0) {
+        consistentEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">통독 기록이 없습니다.</p>'
+      } else {
+        consistentEl.innerHTML = consistentReaders.map((item, idx) => {
+          const rank = Number(item.rank || idx + 1)
+          const readingDays = Number(item.reading_days || 0)
+          const planDays = Number(item.plan_days || 0)
+          const totalChapters = Number(item.total_chapters || 0)
+          const consistencyRate = Number(item.consistency_rate || 0).toFixed(1)
+          const daysText = planDays > 0
+            ? `통독 ${readingDays.toLocaleString()} / ${planDays.toLocaleString()}일 · 누적 ${totalChapters.toLocaleString()}장`
+            : `통독 ${readingDays.toLocaleString()}일 · 누적 ${totalChapters.toLocaleString()}장`
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rank === 1 ? 'bg-emerald-50/80 border border-emerald-200' : 'bg-slate-50/80 border border-slate-200/70'} hover:border-emerald-300 transition">
+              <div class="flex items-center gap-2 min-w-0">
+                ${getBehindRankBadge(rank, 'emerald')}
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.nickname)}</span>
+                    <span class="text-[10px] font-medium text-emerald-800 bg-emerald-100/80 px-1.5 py-0.5 rounded">${escapeHtml(item.group_nm || '개인')}</span>
+                  </div>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${daysText}</p>
+                </div>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-sm font-extrabold text-emerald-900">${consistencyRate}</span>
+                <span class="text-[10px] font-medium text-slate-600">%</span>
+              </div>
+            </div>
+          `
+        }).join('')
+      }
+
+      // 4. 그룹 결속력 세부항목별 TOP 5
+      const details = behindStats.group_cohesion_details
+      if (!details || typeof details !== 'object') {
+        renderCohesionDetailList(syncDetailEl, null, {})
+        renderCohesionDetailList(evennessDetailEl, null, {})
+        renderCohesionDetailList(coReadDetailEl, null, {})
+        return
+      }
+
+      renderCohesionDetailList(syncDetailEl, details.daily_sync_rate, {
+        theme: 'teal',
+        unit: '%',
+        topBg: 'bg-teal-50/80',
+        topBorder: 'border-teal-200',
+        hoverBorder: 'hover:border-teal-300',
+        valueColor: 'text-teal-900',
+        trackColor: 'bg-teal-100',
+        barColor: 'bg-teal-600',
+        getRawValue: item => item.daily_sync_rate,
+        formatValue: item => Number(item.daily_sync_rate || 0).toFixed(1),
+        getBarWidth: item => Number(item.daily_sync_rate || 0),
+        getSubtext: item => `조원 ${Number(item.active_users || 0)}/${Number(item.user_count || 0)}명 · 함께 읽은 날 ${Number(item.co_read_days || 0).toLocaleString()}일`
+      })
+
+      renderCohesionDetailList(evennessDetailEl, details.evenness_rate, {
+        theme: 'purple',
+        unit: '%',
+        topBg: 'bg-purple-50/80',
+        topBorder: 'border-purple-200',
+        hoverBorder: 'hover:border-purple-300',
+        valueColor: 'text-purple-900',
+        trackColor: 'bg-purple-100',
+        barColor: 'bg-purple-600',
+        getRawValue: item => item.evenness_rate,
+        formatValue: item => Number(item.evenness_rate || 0).toFixed(1),
+        getBarWidth: item => Number(item.evenness_rate || 0),
+        getSubtext: item => `조원 ${Number(item.active_users || 0)}/${Number(item.user_count || 0)}명 · 동반출석률 ${Number(item.daily_sync_rate || 0).toFixed(1)}%`
+      })
+
+      renderCohesionDetailList(coReadDetailEl, details.co_read_days, {
+        theme: 'rose',
+        unit: '일',
+        topBg: 'bg-rose-50/80',
+        topBorder: 'border-rose-200',
+        hoverBorder: 'hover:border-rose-300',
+        valueColor: 'text-rose-900',
+        trackColor: 'bg-rose-100',
+        barColor: 'bg-rose-600',
+        getRawValue: item => item.co_read_days,
+        formatValue: item => Number(item.co_read_days || 0).toLocaleString(),
+        getBarWidth: (item, maxVal) => maxVal > 0 ? Math.round(Number(item.co_read_days || 0) / maxVal * 100) : 0,
+        getSubtext: item => `조원 ${Number(item.active_users || 0)}/${Number(item.user_count || 0)}명 · 동반출석률 ${Number(item.daily_sync_rate || 0).toFixed(1)}%`,
+        emptyMessage: '2인 이상 함께 읽은 날 기록이 없습니다.'
+      })
+    }
+
+    // =========================================================================
     // Supabase RPC 미등록 시 표시할 현실적인 시안용 Mock 데이터 생성기
     // =========================================================================
     function generateMockStatsData(ministryCd) {
@@ -1447,7 +1864,7 @@
 
       // 조별 완독 회원수 및 완독률 포함 mock 데이터
       const mockGroups = [
-        { group_code: 'G1', group_nm: '제2청장년회', user_count: 14, total_chapters: 14820, avg_per_user: 1058.6, all_finishers_cnt: 4, all_rate: 28.6, ot_finishers_cnt: 6, ot_rate: 42.9, nt_finishers_cnt: 8, nt_rate: 57.1 },
+        { group_code: 'G1', group_nm: '7조', user_count: 14, total_chapters: 14820, avg_per_user: 1058.6, all_finishers_cnt: 4, all_rate: 28.6, ot_finishers_cnt: 6, ot_rate: 42.9, nt_finishers_cnt: 8, nt_rate: 57.1 },
         { group_code: 'G2', group_nm: '11.여디디야', user_count: 12, total_chapters: 12450, avg_per_user: 1037.5, all_finishers_cnt: 3, all_rate: 25.0, ot_finishers_cnt: 5, ot_rate: 41.7, nt_finishers_cnt: 7, nt_rate: 58.3 },
         { group_code: 'G3', group_nm: '성경통독 보대원2', user_count: 10, total_chapters: 8900, avg_per_user: 890.0, all_finishers_cnt: 2, all_rate: 20.0, ot_finishers_cnt: 3, ot_rate: 30.0, nt_finishers_cnt: 5, nt_rate: 50.0 },
         { group_code: 'G4', group_nm: '성경통독 보대원3', user_count: 8, total_chapters: 7120, avg_per_user: 890.0, all_finishers_cnt: 1, all_rate: 12.5, ot_finishers_cnt: 2, ot_rate: 25.0, nt_finishers_cnt: 4, nt_rate: 50.0 },
@@ -1455,8 +1872,18 @@
         { group_code: 'G6', group_nm: '개인', user_count: 18, total_chapters: 11520, avg_per_user: 640.0, all_finishers_cnt: 3, all_rate: 16.7, ot_finishers_cnt: 4, ot_rate: 22.2, nt_finishers_cnt: 6, nt_rate: 33.3 }
       ]
 
+      const mockCohesionBase = [
+        { group_code: 'G1', group_nm: '7조', user_count: 14, active_users: 13, active_rate: 92.9, daily_sync_rate: 72.4, evenness_rate: 78.2, co_read_days: 54 },
+        { group_code: 'G2', group_nm: '11.여디디야', user_count: 12, active_users: 12, active_rate: 100.0, daily_sync_rate: 61.5, evenness_rate: 74.0, co_read_days: 46 },
+        { group_code: 'G3', group_nm: '성경통독 보대원2', user_count: 10, active_users: 9, active_rate: 90.0, daily_sync_rate: 66.8, evenness_rate: 88.6, co_read_days: 42 },
+        { group_code: 'G4', group_nm: '성경통독 보대원3', user_count: 8, active_users: 7, active_rate: 87.5, daily_sync_rate: 69.2, evenness_rate: 71.5, co_read_days: 58 },
+        { group_code: 'G5', group_nm: '도르가섬김', user_count: 7, active_users: 7, active_rate: 100.0, daily_sync_rate: 56.0, evenness_rate: 68.4, co_read_days: 33 },
+        { group_code: '개인', group_nm: '개인', user_count: 18, active_users: 14, active_rate: 77.8, daily_sync_rate: 44.2, evenness_rate: 62.0, co_read_days: 60 }
+      ]
+      const rankTop5 = (list, cmp) => [...list].sort(cmp).slice(0, 5).map((item, idx) => ({ rank: idx + 1, ...item }))
+
       return {
-        stats_version: '1.3.2026.1103',
+        stats_version: APP_VERSION,
         period_basis: 'plan_start_capped_card_end',
         ministry: { code_cd: ministryCd, code_nm: '2026 연세대학교회 성경통독', description: '연세대학교회 기본' },
 
@@ -1495,34 +1922,69 @@
         hourly: hourlyData,
         groups: mockGroups,
         personal_progress: [
-          { user_id: 'sample-1', nickname: '샘플 성도 1', group_nm: '제2청장년회', total_count: 1189, ot_count: 929, nt_count: 260, all_finished_at: '2026-09-14', ot_finished_at: '2026-08-20', nt_finished_at: '2026-06-12' },
+          { user_id: 'sample-1', nickname: '샘플 성도 1', group_nm: '7조', total_count: 1189, ot_count: 929, nt_count: 260, all_finished_at: '2026-09-14', ot_finished_at: '2026-08-20', nt_finished_at: '2026-06-12' },
           { user_id: 'sample-2', nickname: '샘플 성도 2', group_nm: '개인', total_count: 650, ot_count: 450, nt_count: 200 },
           { user_id: 'sample-3', nickname: '샘플 성도 3', group_nm: '개인', total_count: 0, ot_count: 0, nt_count: 0 }
         ],
         finishers: {
           all: [
             { nickname: '김윤정', group_nm: '개인', chapters: 1189, finished_at: '2026-09-14' },
-            { nickname: '신현윤', group_nm: '제2청장년회', chapters: 1189, finished_at: '2026-09-28' },
+            { nickname: '신현윤', group_nm: '7조', chapters: 1189, finished_at: '2026-09-28' },
             { nickname: '노회경', group_nm: '11.여디디야', chapters: 1189, finished_at: '2026-10-02' },
             { nickname: '이예나', group_nm: '성경통독 보대원2', chapters: 1189, finished_at: '2026-10-15' },
-            { nickname: '오혜련', group_nm: '제2청장년회', chapters: 1189, finished_at: '2026-10-22' },
+            { nickname: '오혜련', group_nm: '7조', chapters: 1189, finished_at: '2026-10-22' },
             { nickname: '김유순', group_nm: '도르가섬김', chapters: 1189, finished_at: '2026-10-29' }
           ],
           ot: [
             { nickname: '김윤정', group_nm: '개인', chapters: 929, finished_at: '2026-08-20' },
-            { nickname: '신현윤', group_nm: '제2청장년회', chapters: 929, finished_at: '2026-08-25' },
+            { nickname: '신현윤', group_nm: '7조', chapters: 929, finished_at: '2026-08-25' },
             { nickname: '노회경', group_nm: '11.여디디야', chapters: 929, finished_at: '2026-09-01' },
             { nickname: '김영임', group_nm: '성경통독 보대원3', chapters: 929, finished_at: '2026-09-10' },
             { nickname: '이예나', group_nm: '성경통독 보대원2', chapters: 929, finished_at: '2026-09-18' }
           ],
           nt: [
             { nickname: '김윤정', group_nm: '개인', chapters: 260, finished_at: '2026-06-12' },
-            { nickname: '신현윤', group_nm: '제2청장년회', chapters: 260, finished_at: '2026-06-18' },
+            { nickname: '신현윤', group_nm: '7조', chapters: 260, finished_at: '2026-06-18' },
             { nickname: '노회경', group_nm: '11.여디디야', chapters: 260, finished_at: '2026-06-25' },
-            { nickname: '오혜련', group_nm: '제2청장년회', chapters: 260, finished_at: '2026-07-04' },
+            { nickname: '오혜련', group_nm: '7조', chapters: 260, finished_at: '2026-07-04' },
             { nickname: '김유순', group_nm: '도르가섬김', chapters: 260, finished_at: '2026-07-15' },
             { nickname: '이예나', group_nm: '성경통독 보대원2', chapters: 260, finished_at: '2026-07-22' }
           ]
+        },
+        behind_stats: {
+          dawn_readers: [
+            { rank: 1, user_id: 'mock-d1', nickname: '신현윤', group_nm: '7조', chapters: 542, dawn_days: 48, dawn_ratio: 64.5 },
+            { rank: 2, user_id: 'mock-d2', nickname: '노회경', group_nm: '11.여디디야', chapters: 486, dawn_days: 45, dawn_ratio: 58.2 },
+            { rank: 3, user_id: 'mock-d3', nickname: '김윤정', group_nm: '개인', chapters: 412, dawn_days: 39, dawn_ratio: 44.1 },
+            { rank: 4, user_id: 'mock-d4', nickname: '오혜련', group_nm: '7조', chapters: 368, dawn_days: 36, dawn_ratio: 51.0 },
+            { rank: 5, user_id: 'mock-d5', nickname: '김유순', group_nm: '도르가섬김', chapters: 315, dawn_days: 31, dawn_ratio: 48.8 }
+          ],
+          late_night_readers: [
+            { rank: 1, user_id: 'mock-n1', nickname: '이예나', group_nm: '성경통독 보대원2', chapters: 498, night_days: 44, night_ratio: 52.4 },
+            { rank: 2, user_id: 'mock-n2', nickname: '김재희', group_nm: '개인', chapters: 421, night_days: 38, night_ratio: 41.9 },
+            { rank: 3, user_id: 'mock-n3', nickname: '박세라', group_nm: '2조', chapters: 356, night_days: 33, night_ratio: 32.6 },
+            { rank: 4, user_id: 'mock-n4', nickname: '우미경', group_nm: '7조', chapters: 294, night_days: 28, night_ratio: 27.0 },
+            { rank: 5, user_id: 'mock-n5', nickname: '고순영', group_nm: '9조', chapters: 248, night_days: 25, night_ratio: 29.5 }
+          ],
+          consistent_readers: [
+            { rank: 1, user_id: 'mock-c1', nickname: '곽은경', group_nm: '2조', consistency_rate: 86.6, reading_days: 187, plan_days: 216, total_chapters: 1091 },
+            { rank: 2, user_id: 'mock-c2', nickname: '박세라', group_nm: '2조', consistency_rate: 85.6, reading_days: 185, plan_days: 216, total_chapters: 1091 },
+            { rank: 3, user_id: 'mock-c3', nickname: '우미경', group_nm: '7조', consistency_rate: 84.3, reading_days: 182, plan_days: 216, total_chapters: 1091 },
+            { rank: 4, user_id: 'mock-c4', nickname: '이숙', group_nm: '2조', consistency_rate: 80.1, reading_days: 173, plan_days: 216, total_chapters: 1091 },
+            { rank: 5, user_id: 'mock-c5', nickname: '박은선', group_nm: '7조', consistency_rate: 75.9, reading_days: 164, plan_days: 216, total_chapters: 1091 }
+          ],
+          group_cohesion_details: {
+            daily_sync_rate: rankTop5(mockCohesionBase, (a, b) =>
+              b.daily_sync_rate - a.daily_sync_rate || b.co_read_days - a.co_read_days || b.active_rate - a.active_rate || b.user_count - a.user_count || a.group_nm.localeCompare(b.group_nm, 'ko')
+            ),
+            evenness_rate: rankTop5(mockCohesionBase, (a, b) =>
+              b.evenness_rate - a.evenness_rate || b.active_rate - a.active_rate || b.daily_sync_rate - a.daily_sync_rate || b.user_count - a.user_count || a.group_nm.localeCompare(b.group_nm, 'ko')
+            ),
+            co_read_days: rankTop5(
+              mockCohesionBase.filter(g => g.co_read_days > 0 && g.group_nm.trim() !== '개인' && g.group_code.trim() !== '개인'),
+              (a, b) => b.co_read_days - a.co_read_days || b.daily_sync_rate - a.daily_sync_rate || b.active_users - a.active_users || b.user_count - a.user_count || a.group_nm.localeCompare(b.group_nm, 'ko')
+            )
+          }
         }
       }
     }

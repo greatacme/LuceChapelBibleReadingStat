@@ -1,14 +1,18 @@
 -- 기간 카드: 플랜 최초 날짜 ~ LEAST(최종 완료 기록일, 플랜 최종 날짜).
 -- 그 외 통계: 플랜 최초 날짜 ~ 최종 완료 기록일(양 끝 포함).
 -- ============================================================
--- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver 1.3.2026.1103)
+-- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.6.261202.1025)
 -- ============================================================
 -- 변경 사항:
--- 1. [버그 수정] 완독 달성일(finished_at) 정확한 고정일자 산출:
---    - 기존: 기준일자(p_base_date)까지의 마지막 활동일(MAX)을 가져와 기준일이 바뀌면 완독일도 바뀌는 문제 발생
---    - 수정: 구약 929번째, 신약 260번째, 전체 1,189번째 장을 '실제 완독 달성한 날'을 고정 산출하여 기준일자가 바뀌어도 순위와 달성일이 불변 유지
--- 2. 조별 완독률 표에 [전체 / 구약 / 신약] 완독 100% 회원수 및 완독률 제공
--- 3. 순수 읽기 전용(STABLE) CTE 방식 유지 (테이블 변경/삭제 일체 없음)
+-- 1. [신규] 비하인드 통계(behind_stats) TOP 5 추가:
+--    - 새벽 통독왕 (dawn_readers): KST 03~06시(03:00~05:59) 읽은 장수 기준 (1일 50장 이상 제외)
+--    - 심야 통독왕 (late_night_readers): KST 23~02시(23:00~01:59) 읽은 장수 기준 (1일 50장 이상 제외)
+--    - 꾸준함의 달인 (consistent_readers): 전체 성도 대상, 소속 플랜 전체 일자 대비 출석률 기준
+--    - 그룹 결속력 세부항목별 (group_cohesion_details): 동반출석률(플랜 전체 일자 기준) / 진도 균형도 / 함께 읽은 날(개인 제외) 각각 TOP 5 (가중치·참여율 제외)
+-- 2. 전체 통계에서 "제2청장년회" 제외
+-- 3. 완독 달성일(finished_at) 고정일자 산출 및 조별 완독률 유지
+-- 4. 순수 읽기 전용(STABLE) CTE 방식 유지 (테이블 변경/삭제 일체 없음)
+-- 5. 버전 표기 체계를 ver.major.minor.yymmdd.hh24mi 형식으로 변경
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION public.get_bible_reading_stats(
@@ -36,13 +40,15 @@ BEGIN
     SELECT '2026 연세대학교회 성경통독', '연세대학교회'
     LIMIT 1
   ),
-  -- 2. 해당 시즌 소속 그룹
+  -- 2. 해당 시즌 소속 그룹 ("제2청장년회" 제외)
   tgt_groups AS (
     SELECT g.group_code,
            COALESCE(g.group_nm, g.group_code) AS group_nm,
            COALESCE(g.plan_set_cd, '1') AS plan_set_cd
     FROM public.groups g
     WHERE g.ministry_cd = p_ministry_cd
+      AND TRIM(COALESCE(g.group_nm, '')) <> '제2청장년회'
+      AND TRIM(COALESCE(g.group_code, '')) <> '제2청장년회'
   ),
   -- 3. 대상 사용자
   tgt_users AS (
@@ -328,9 +334,200 @@ BEGIN
       WHERE nt_count >= 260
       ORDER BY nt_finished_at ASC, nickname ASC
     ) sub
+  ),
+  -- 20. 비하인드 통계 1: 새벽시간(KST 04:00~06:59) 최다 통독 성도 TOP 5 (1일 50장 이상 제외)
+  user_pattern_totals AS (
+    SELECT user_id, COUNT(*)::BIGINT AS pattern_chapters
+    FROM pattern_records
+    GROUP BY user_id
+  ),
+  behind_dawn_readers AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT ROW_NUMBER() OVER (
+               ORDER BY COUNT(*) DESC, COUNT(DISTINCT r.read_date) DESC, r.nickname ASC, r.user_id ASC
+             ) AS rank,
+             r.user_id,
+             r.nickname,
+             r.group_nm,
+             COUNT(*)::BIGINT AS chapters,
+             COUNT(DISTINCT r.read_date)::INT AS dawn_days,
+             COALESCE(ROUND(COUNT(*)::NUMERIC / NULLIF(upt.pattern_chapters, 0) * 100, 1), 0) AS dawn_ratio
+      FROM pattern_records r
+      LEFT JOIN user_pattern_totals upt ON upt.user_id = r.user_id
+      WHERE r.hour_num BETWEEN 3 AND 5
+      GROUP BY r.user_id, r.nickname, r.group_nm, upt.pattern_chapters
+      HAVING COUNT(*) > 0
+      ORDER BY COUNT(*) DESC, COUNT(DISTINCT r.read_date) DESC, r.nickname ASC, r.user_id ASC
+      LIMIT 5
+    ) sub
+  ),
+  -- 20-2. 비하인드 통계 1-2: 심야시간(KST 23:00~01:59) 최다 통독 성도 TOP 5 (1일 50장 이상 제외)
+  behind_late_night_readers AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT ROW_NUMBER() OVER (
+               ORDER BY COUNT(*) DESC, COUNT(DISTINCT r.read_date) DESC, r.nickname ASC, r.user_id ASC
+             ) AS rank,
+             r.user_id,
+             r.nickname,
+             r.group_nm,
+             COUNT(*)::BIGINT AS chapters,
+             COUNT(DISTINCT r.read_date)::INT AS night_days,
+             COALESCE(ROUND(COUNT(*)::NUMERIC / NULLIF(upt.pattern_chapters, 0) * 100, 1), 0) AS night_ratio
+      FROM pattern_records r
+      LEFT JOIN user_pattern_totals upt ON upt.user_id = r.user_id
+      WHERE r.hour_num IN (23, 0, 1)
+      GROUP BY r.user_id, r.nickname, r.group_nm, upt.pattern_chapters
+      HAVING COUNT(*) > 0
+      ORDER BY COUNT(*) DESC, COUNT(DISTINCT r.read_date) DESC, r.nickname ASC, r.user_id ASC
+      LIMIT 5
+    ) sub
+  ),
+  -- 21. 비하인드 통계 2: 꾸준하게 읽은 성도 TOP 5 (전체 성도 대상, 소속 플랜 전체 일자 대비 출석률 기준)
+  plan_set_total_days AS (
+    SELECT plan_set_cd, COUNT(DISTINCT date::DATE)::INT AS plan_days
+    FROM tgt_plans
+    WHERE date IS NOT NULL
+    GROUP BY plan_set_cd
+  ),
+  user_reading_dates AS (
+    SELECT DISTINCT user_id, read_date
+    FROM tgt_records
+  ),
+  user_consistency_base AS (
+    SELECT up.user_id,
+           up.nickname,
+           up.group_code,
+           up.group_nm,
+           up.total_count::BIGINT AS total_chapters,
+           COUNT(urd.read_date)::INT AS reading_days,
+           COALESCE(ptd.plan_days, 0)::INT AS plan_days,
+           CASE
+             WHEN COALESCE(ptd.plan_days, 0) > 0
+             THEN LEAST(100.0, ROUND(COUNT(urd.read_date)::NUMERIC / ptd.plan_days * 100, 1))
+             ELSE 0
+           END AS consistency_rate
+    FROM user_progress up
+    JOIN tgt_groups tg ON tg.group_code = up.group_code
+    LEFT JOIN plan_set_total_days ptd ON ptd.plan_set_cd = tg.plan_set_cd
+    LEFT JOIN user_reading_dates urd ON urd.user_id = up.user_id
+    GROUP BY up.user_id, up.nickname, up.group_code, up.group_nm, up.total_count, ptd.plan_days
+  ),
+  behind_consistent_readers AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT ROW_NUMBER() OVER (
+               ORDER BY consistency_rate DESC, reading_days DESC, total_chapters DESC, nickname ASC, user_id ASC
+             ) AS rank,
+             user_id,
+             nickname,
+             group_nm,
+             consistency_rate,
+             reading_days,
+             plan_days,
+             total_chapters
+      FROM user_consistency_base
+      WHERE reading_days > 0
+      ORDER BY consistency_rate DESC, reading_days DESC, total_chapters DESC, nickname ASC, user_id ASC
+      LIMIT 5
+    ) sub
+  ),
+  -- 22. 비하인드 통계 3: 그룹 결속력 세부항목별 TOP 5 그룹 (2인 이상 & 활동 기록 있는 그룹, 가중치 없음)
+  group_co_read_days AS (
+    SELECT group_code, COUNT(*)::INT AS co_read_days
+    FROM (
+      SELECT group_code, read_date
+      FROM tgt_records
+      GROUP BY group_code, read_date
+      HAVING COUNT(DISTINCT user_id) >= 2
+    ) gd
+    GROUP BY group_code
+  ),
+  group_cohesion_metrics AS (
+    SELECT g.group_code,
+           g.group_nm,
+           COUNT(ucb.user_id)::INT AS user_count,
+           COUNT(ucb.user_id) FILTER (WHERE ucb.total_chapters > 0)::INT AS active_users,
+           COALESCE(ROUND(COUNT(ucb.user_id) FILTER (WHERE ucb.total_chapters > 0)::NUMERIC / NULLIF(COUNT(ucb.user_id), 0) * 100, 1), 0) AS active_rate,
+           CASE WHEN COALESCE(ptd.plan_days, 0) > 0 AND COUNT(ucb.user_id) > 0
+                THEN LEAST(100.0, ROUND(COALESCE(SUM(ucb.reading_days), 0)::NUMERIC / NULLIF(COUNT(ucb.user_id) * ptd.plan_days, 0) * 100, 1))
+                ELSE 0
+           END AS daily_sync_rate,
+           CASE WHEN COALESCE(AVG(ucb.total_chapters), 0) > 0
+                THEN ROUND(GREATEST(0, 1 - COALESCE(STDDEV_POP(ucb.total_chapters), 0) / NULLIF(AVG(ucb.total_chapters), 0)) * 100, 1)
+                ELSE 0
+           END AS evenness_rate,
+           COALESCE(gcr.co_read_days, 0)::INT AS co_read_days
+    FROM tgt_groups g
+    LEFT JOIN plan_set_total_days ptd ON ptd.plan_set_cd = g.plan_set_cd
+    LEFT JOIN user_consistency_base ucb ON ucb.group_code = g.group_code
+    LEFT JOIN group_co_read_days gcr ON gcr.group_code = g.group_code
+    GROUP BY g.group_code, g.group_nm, gcr.co_read_days, ptd.plan_days
+    HAVING COUNT(ucb.user_id) >= 2 AND COALESCE(SUM(ucb.total_chapters), 0) > 0
+  ),
+  behind_cohesion_daily_sync AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT ROW_NUMBER() OVER (
+               ORDER BY daily_sync_rate DESC, co_read_days DESC, active_rate DESC, user_count DESC, group_nm ASC
+             ) AS rank,
+             group_code,
+             group_nm,
+             user_count,
+             active_users,
+             active_rate,
+             daily_sync_rate,
+             evenness_rate,
+             co_read_days
+      FROM group_cohesion_metrics
+      ORDER BY daily_sync_rate DESC, co_read_days DESC, active_rate DESC, user_count DESC, group_nm ASC
+      LIMIT 5
+    ) sub
+  ),
+  behind_cohesion_evenness AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT ROW_NUMBER() OVER (
+               ORDER BY evenness_rate DESC, active_rate DESC, daily_sync_rate DESC, user_count DESC, group_nm ASC
+             ) AS rank,
+             group_code,
+             group_nm,
+             user_count,
+             active_users,
+             active_rate,
+             daily_sync_rate,
+             evenness_rate,
+             co_read_days
+      FROM group_cohesion_metrics
+      ORDER BY evenness_rate DESC, active_rate DESC, daily_sync_rate DESC, user_count DESC, group_nm ASC
+      LIMIT 5
+    ) sub
+  ),
+  behind_cohesion_co_read_days AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT ROW_NUMBER() OVER (
+               ORDER BY co_read_days DESC, daily_sync_rate DESC, active_users DESC, user_count DESC, group_nm ASC
+             ) AS rank,
+             group_code,
+             group_nm,
+             user_count,
+             active_users,
+             active_rate,
+             daily_sync_rate,
+             evenness_rate,
+             co_read_days
+      FROM group_cohesion_metrics
+      WHERE co_read_days > 0
+        AND TRIM(group_nm) <> '개인'
+        AND TRIM(group_code) <> '개인'
+      ORDER BY co_read_days DESC, daily_sync_rate DESC, active_users DESC, user_count DESC, group_nm ASC
+      LIMIT 5
+    ) sub
   )
   SELECT jsonb_build_object(
-    'stats_version', '1.3.2026.1103',
+    'stats_version', 'ver.1.6.261202.1025',
     'personal_progress', (SELECT COALESCE(JSONB_AGG(TO_JSONB(up) ORDER BY up.total_count DESC, up.nickname, up.user_id), '[]'::JSONB) FROM user_progress up),
     'ministry', jsonb_build_object(
       'code_cd', p_ministry_cd,
@@ -350,6 +547,16 @@ BEGIN
       'all', (SELECT json_val FROM finishers_all),
       'ot', (SELECT json_val FROM finishers_ot),
       'nt', (SELECT json_val FROM finishers_nt)
+    ),
+    'behind_stats', jsonb_build_object(
+      'dawn_readers', (SELECT json_val FROM behind_dawn_readers),
+      'late_night_readers', (SELECT json_val FROM behind_late_night_readers),
+      'consistent_readers', (SELECT json_val FROM behind_consistent_readers),
+      'group_cohesion_details', jsonb_build_object(
+        'daily_sync_rate', (SELECT json_val FROM behind_cohesion_daily_sync),
+        'evenness_rate', (SELECT json_val FROM behind_cohesion_evenness),
+        'co_read_days', (SELECT json_val FROM behind_cohesion_co_read_days)
+      )
     )
   ) INTO v_result;
 
