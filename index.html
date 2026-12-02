@@ -655,6 +655,11 @@
                 <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
               </div>
             </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100">
+              <p class="text-[11px] leading-relaxed bg-teal-50/60 text-teal-900 border border-teal-100 rounded-lg px-2.5 py-1.5">
+                <span class="font-bold">계산식:</span> Σ(조원별 통독 일수) ÷ (조원 수 × 플랜 전체 일수) × 100 <span class="text-teal-700">(최대 100%)</span>
+              </p>
+            </div>
           </div>
 
           <!-- 세부 2: 진도 균형도 TOP 5 -->
@@ -672,6 +677,11 @@
               <div id="behindCohesionEvennessList" class="space-y-2">
                 <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
               </div>
+            </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100">
+              <p class="text-[11px] leading-relaxed bg-purple-50/60 text-purple-900 border border-purple-100 rounded-lg px-2.5 py-1.5">
+                <span class="font-bold">계산식:</span> (1 − 조원별 누적 장수 표준편차 ÷ 조원 평균 장수) × 100 <span class="text-purple-700">(하한 0%)</span>
+              </p>
             </div>
           </div>
 
@@ -691,6 +701,11 @@
                 <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
               </div>
             </div>
+            <div class="mt-3 pt-2.5 border-t border-slate-100">
+              <p class="text-[11px] leading-relaxed bg-rose-50/60 text-rose-900 border border-rose-100 rounded-lg px-2.5 py-1.5">
+                <span class="font-bold">계산식:</span> 같은 날(KST) 조원 2명 이상이 완료 기록을 남긴 일수의 합 <span class="text-rose-700">(개인 그룹 제외)</span>
+              </p>
+            </div>
           </div>
 
         </div>
@@ -708,7 +723,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.7.261202.1226</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.7.261202.1340</span>
       </div>
     </div>
   </footer>
@@ -761,7 +776,7 @@
     )
 
     // 전역 상태 변수
-    const APP_VERSION = 'ver.1.7.261202.1226'
+    const APP_VERSION = 'ver.1.7.261202.1340'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -1081,19 +1096,49 @@
       })
     }
 
+    // 순위 보정을 섞은 2색 그라데이션 (극단치나 좁은 편차에서도 막대별 명도 차이가 자연스럽게 구분)
+    function twoColorGradient(values, low, high) {
+      const numbers = values.map(value => Math.max(0, Number(value) || 0))
+      const n = numbers.length
+      if (n === 0) return []
+      const min = Math.min(...numbers)
+      const max = Math.max(...numbers)
+
+      const indexed = numbers.map((val, idx) => ({ val, idx })).sort((a, b) => a.val - b.val)
+      const rankRatios = new Array(n).fill(0)
+      let i = 0
+      while (i < n) {
+        let j = i
+        while (j + 1 < n && indexed[j + 1].val === indexed[i].val) j++
+        const avgRank = (i + j) / 2
+        const rRatio = n > 1 ? avgRank / (n - 1) : 0.65
+        for (let k = i; k <= j; k++) {
+          rankRatios[indexed[k].idx] = indexed[k].val === 0 ? 0 : rRatio
+        }
+        i = j + 1
+      }
+
+      return numbers.map((value, idx) => {
+        const valRatio = max === min ? (max > 0 ? 0.65 : 0) : (value - min) / (max - min)
+        const ratio = value === 0 ? 0 : (0.35 * valRatio + 0.65 * rankRatios[idx])
+        return `rgb(${low.map((c, ch) => Math.round(c + (high[ch] - c) * ratio)).join(', ')})`
+      })
+    }
+
     function renderMonthlyChart(data) {
       destroyChart('monthly')
       const ctx = document.getElementById('monthlyChart').getContext('2d')
+      const values = data.map(d => d.chapters)
+      const colors = twoColorGradient(values, [186, 230, 253], [29, 78, 216])
       activeCharts.monthly = new Chart(ctx, {
         type: 'bar',
         data: {
           labels: data.map(d => d.month),
           datasets: [{
             label: '월별 완독 장수',
-            data: data.map(d => d.chapters),
-            backgroundColor: performanceColors(data.map(d => d.chapters)),
-            borderRadius: 6,
-            hoverBackgroundColor: '#1d4ed8'
+            data: values,
+            backgroundColor: colors,
+            borderRadius: 6
           }]
         },
         options: {
@@ -1121,7 +1166,8 @@
     function renderDowChart(data) {
       destroyChart('dow')
       const ctx = document.getElementById('dowChart').getContext('2d')
-      const colors = performanceColors(data.map(d => d.avg_chapters))
+      const values = data.map(d => d.avg_chapters)
+      const colors = twoColorGradient(values, [153, 246, 228], [15, 118, 110])
 
       activeCharts.dow = new Chart(ctx, {
         type: 'bar',
@@ -1129,7 +1175,7 @@
           labels: data.map(d => `${d.day}요일`),
           datasets: [{
             label: '요일별 하루 평균 읽은 장수',
-            data: data.map(d => d.avg_chapters),
+            data: values,
             backgroundColor: colors,
             borderRadius: 6
           }]
@@ -1169,8 +1215,8 @@
         }))
       }
 
-      const maxVal = Math.max(...hourlyList.map(h => h.chapters), 1)
-      const colors = hourlyList.map(h => h.chapters === maxVal && maxVal > 0 ? '#8b5cf6' : '#a78bfa')
+      const values = hourlyList.map(h => h.chapters)
+      const colors = twoColorGradient(values, [221, 214, 254], [109, 40, 217])
 
       activeCharts.hourly = new Chart(ctx, {
         type: 'bar',
@@ -1178,10 +1224,9 @@
           labels: hourlyList.map(h => h.hour_label || `${h.hour}시`),
           datasets: [{
             label: '시간대별 읽은 장수',
-            data: hourlyList.map(h => h.chapters),
+            data: values,
             backgroundColor: colors,
-            borderRadius: 4,
-            hoverBackgroundColor: '#7c3aed'
+            borderRadius: 4
           }]
         },
         options: {
