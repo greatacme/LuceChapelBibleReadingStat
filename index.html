@@ -847,7 +847,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.10.261202.1544</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.10.261202.1847</span>
       </div>
     </div>
   </footer>
@@ -900,7 +900,7 @@
     )
 
     // 전역 상태 변수
-    const APP_VERSION = 'ver.1.10.261202.1544'
+    const APP_VERSION = 'ver.1.10.261202.1847'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -1094,6 +1094,28 @@
     }
 
     // =========================================================================
+    // 표준 공동 순위 계산 (Competition Ranking: 1, 1, 3, 4...)
+    function assignCompetitionRanks(list, getScoreKey) {
+      if (!Array.isArray(list) || list.length === 0) return []
+      const keys = list.map(item => String(getScoreKey(item)))
+      const counts = {}
+      keys.forEach(k => { counts[k] = (counts[k] || 0) + 1 })
+      let prevKey = null
+      let currentRank = 0
+      return list.map((item, idx) => {
+        const key = keys[idx]
+        if (idx === 0 || key !== prevKey) {
+          currentRank = idx + 1
+          prevKey = key
+        }
+        return {
+          item,
+          rank: currentRank,
+          isTie: counts[key] > 1
+        }
+      })
+    }
+
     // 가장 많이 / 적게 읽은 날 TOP 5 렌더링
     // =========================================================================
     function renderTopBottomDays(topDays, bottomDays) {
@@ -1103,15 +1125,16 @@
       if (topDays.length === 0) {
         topListEl.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">기록이 없습니다.</p>'
       } else {
-        topListEl.innerHTML = topDays.map((d, idx) => `
+        const rankedTop = assignCompetitionRanks(topDays, d => Number(d.chapters || 0))
+        topListEl.innerHTML = rankedTop.map(({ item: d, rank, isTie }) => `
           <div class="flex items-center justify-between p-2 rounded-xl bg-amber-50/50 border border-amber-200/60 hover:border-amber-400 transition">
             <div class="flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                idx === 0 ? 'bg-amber-500 text-white shadow-sm' :
-                idx === 1 ? 'bg-amber-400 text-amber-950' :
-                idx === 2 ? 'bg-amber-300 text-amber-900' : 'bg-amber-200 text-amber-800'
+              <span title="${isTie ? `공동 ${rank}위` : `${rank}위`}" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                rank === 1 ? 'bg-amber-500 text-white shadow-sm' :
+                rank === 2 ? 'bg-amber-400 text-amber-950' :
+                rank === 3 ? 'bg-amber-300 text-amber-900' : 'bg-amber-200 text-amber-800'
               }">
-                ${idx + 1}
+                ${rank}
               </span>
               <span class="text-xs font-bold text-slate-800">${d.date}</span>
               <span class="text-[11px] text-amber-800 font-semibold">(${d.dow}요일)</span>
@@ -1124,11 +1147,12 @@
       if (bottomDays.length === 0) {
         bottomListEl.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">기록이 없습니다.</p>'
       } else {
-        bottomListEl.innerHTML = bottomDays.map((d, idx) => `
+        const rankedBottom = assignCompetitionRanks(bottomDays, d => Number(d.chapters || 0))
+        bottomListEl.innerHTML = rankedBottom.map(({ item: d, rank, isTie }) => `
           <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100 hover:border-slate-300 transition">
             <div class="flex items-center gap-2">
-              <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-semibold text-slate-600">
-                ${idx + 1}
+              <span title="${isTie ? `공동 ${rank}위` : `${rank}위`}" class="w-5 h-5 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-semibold text-slate-600">
+                ${rank}
               </span>
               <span class="text-xs font-semibold text-slate-800">${d.date}</span>
               <span class="text-[11px] text-slate-600 font-medium">(${d.dow}요일)</span>
@@ -1175,18 +1199,19 @@
       if (!Array.isArray(topUserDays) || topUserDays.length === 0) {
         topListEl.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">기록이 없습니다.</p>'
       } else {
-        topListEl.innerHTML = topUserDays.map((d, idx) => {
+        const rankedTopUsers = assignCompetitionRanks(topUserDays, d => Number(d.users || 0))
+        topListEl.innerHTML = rankedTopUsers.map(({ item: d, rank, isTie }) => {
           const users = Number(d.users || 0)
           const rateText = d.participation_rate != null ? ` (${Number(d.participation_rate).toFixed(1)}%)` : ''
           return `
             <div class="flex items-center justify-between p-2 rounded-xl bg-amber-50/50 border border-amber-200/60 hover:border-amber-400 transition">
               <div class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
-                  idx === 0 ? 'bg-amber-500 text-white shadow-sm' :
-                  idx === 1 ? 'bg-amber-400 text-amber-950' :
-                  idx === 2 ? 'bg-amber-300 text-amber-900' : 'bg-amber-200 text-amber-800'
+                <span title="${isTie ? `공동 ${rank}위` : `${rank}위`}" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                  rank === 1 ? 'bg-amber-500 text-white shadow-sm' :
+                  rank === 2 ? 'bg-amber-400 text-amber-950' :
+                  rank === 3 ? 'bg-amber-300 text-amber-900' : 'bg-amber-200 text-amber-800'
                 }">
-                  ${idx + 1}
+                  ${rank}
                 </span>
                 <span class="text-xs font-bold text-slate-800">${escapeHtml(d.date)}</span>
                 <span class="text-[11px] text-amber-800 font-semibold">(${escapeHtml(d.dow)}요일)</span>
@@ -1200,13 +1225,14 @@
       if (!Array.isArray(bottomUserDays) || bottomUserDays.length === 0) {
         bottomListEl.innerHTML = '<p class="text-xs text-slate-600 text-center py-2">기록이 없습니다.</p>'
       } else {
-        bottomListEl.innerHTML = bottomUserDays.map((d, idx) => {
+        const rankedBottomUsers = assignCompetitionRanks(bottomUserDays, d => Number(d.users || 0))
+        bottomListEl.innerHTML = rankedBottomUsers.map(({ item: d, rank, isTie }) => {
           const users = Number(d.users || 0)
           return `
             <div class="flex items-center justify-between p-2 rounded-xl bg-slate-50 border border-slate-100 hover:border-slate-300 transition">
               <div class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-semibold text-slate-600">
-                  ${idx + 1}
+                <span title="${isTie ? `공동 ${rank}위` : `${rank}위`}" class="w-5 h-5 rounded-full bg-slate-100 border border-slate-300 flex items-center justify-center text-[10px] font-semibold text-slate-600">
+                  ${rank}
                 </span>
                 <span class="text-xs font-semibold text-slate-800">${escapeHtml(d.date)}</span>
                 <span class="text-[11px] text-slate-600 font-medium">(${escapeHtml(d.dow)}요일)</span>
@@ -1238,10 +1264,10 @@
       const rowByDate = {}
       data.forEach(d => { rowByDate[d.date] = d })
 
-      // TOP 5 날짜 매핑 (날짜 -> 순위 1~5)
+      // TOP 5 날짜 매핑 (날짜 -> 공동 순위 1~5)
       const topMap = {}
-      topDays.forEach(t => {
-        topMap[t.date] = t.rank
+      assignCompetitionRanks(topDays || [], t => Number(t.chapters || 0)).forEach(({ item: t, rank }) => {
+        topMap[t.date] = rank
       })
 
       // 막대 배경색 및 테두리 설정 (TOP 5는 황금색, 일반은 파란색)
@@ -1318,8 +1344,8 @@
       data.forEach(d => { rowByDate[d.date] = d })
 
       const topMap = {}
-      ;(topUserDays || []).forEach(t => {
-        topMap[t.date] = t.rank
+      assignCompetitionRanks(topUserDays || [], t => Number(t.users || 0)).forEach(({ item: t, rank }) => {
+        topMap[t.date] = rank
       })
 
       const backgroundColors = labels.map(d => topMap[d] ? '#f59e0b' : '#0284c7')
@@ -1652,8 +1678,10 @@
         (Number(b.total_chapters || 0) - Number(a.total_chapters || 0))
       )
 
+      // 전체 완독률(소수 첫째 자리 표시 기준) 동률 시 공동 순위(1, 1, 3...) 부여
+      const rankedGroups = assignCompetitionRanks(sorted, g => Number(g.all_rate || 0).toFixed(1))
 
-      container.innerHTML = sorted.map((g, idx) => {
+      container.innerHTML = rankedGroups.map(({ item: g, rank, isTie }) => {
         const userCnt = Number(g.user_count || 0)
         const allCnt = Number(g.all_finishers_cnt || 0)
         const otCnt = Number(g.ot_finishers_cnt || 0)
@@ -1662,11 +1690,13 @@
         const otRate = Number(g.ot_rate || 0).toFixed(1)
         const ntRate = Number(g.nt_rate || 0).toFixed(1)
 
-
-        const rankBadge = idx === 0 ? '🥇 1위' : idx === 1 ? '🥈 2위' : idx === 2 ? '🥉 3위' : `${idx + 1}위`
-        const rankColor = idx === 0 ? 'bg-amber-100 text-amber-900 border-amber-300' :
-                          idx === 1 ? 'bg-slate-100 text-slate-800 border-slate-300' :
-                          idx === 2 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200'
+        const tiePrefix = isTie ? '공동 ' : ''
+        const rankBadge = rank === 1 ? `🥇 ${tiePrefix}1위` :
+                          rank === 2 ? `🥈 ${tiePrefix}2위` :
+                          rank === 3 ? `🥉 ${tiePrefix}3위` : `${tiePrefix}${rank}위`
+        const rankColor = rank === 1 ? 'bg-amber-100 text-amber-900 border-amber-300' :
+                          rank === 2 ? 'bg-slate-100 text-slate-800 border-slate-300' :
+                          rank === 3 ? 'bg-amber-50 text-amber-800 border-amber-200' : 'bg-slate-50 text-slate-600 border-slate-200'
 
         return `
           <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 hover:border-blue-300 hover:shadow-md transition flex flex-col justify-between">
@@ -1907,7 +1937,7 @@
     // =========================================================================
     // 7. 비하인드 통계 렌더링 (성도 TOP 5 & 그룹 결속력 TOP 5)
     // =========================================================================
-    function getBehindRankBadge(rank, theme) {
+    function getBehindRankBadge(rank, theme, isTie = false) {
       const topStyles = {
         indigo: [
           'bg-indigo-600 text-white shadow-sm',
@@ -1958,7 +1988,8 @@
       const cls = rank <= 3
         ? (topStyles[theme] || topStyles.indigo)[rank - 1]
         : 'bg-slate-100 border border-slate-300 text-slate-600'
-      return `<span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${cls}">${rank}</span>`
+      const titleText = isTie ? `공동 ${rank}위` : `${rank}위`
+      return `<span title="${titleText}" class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-bold shrink-0 ${cls}">${rank}</span>`
     }
 
     function renderTimeReaderList(el, list, opts) {
@@ -1971,8 +2002,8 @@
         el.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">${escapeHtml(opts.emptyMessage)}</p>`
         return
       }
-      el.innerHTML = list.map((item, idx) => {
-        const rank = Number(item.rank || idx + 1)
+      const ranked = assignCompetitionRanks(list, item => Number(item.chapters || 0))
+      el.innerHTML = ranked.map(({ item, rank, isTie }) => {
         const chapters = Number(item.chapters || 0)
         const days = Number(item[opts.daysField] || 0)
         const ratio = Number(item[opts.ratioField] || 0).toFixed(1)
@@ -1982,7 +2013,7 @@
         return `
           <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rowTone} ${opts.hoverBorder} transition">
             <div class="flex items-center gap-2 min-w-0">
-              ${getBehindRankBadge(rank, opts.theme)}
+              ${getBehindRankBadge(rank, opts.theme, isTie)}
               <div class="min-w-0">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.nickname)}</span>
@@ -2011,8 +2042,8 @@
         return
       }
       const maxValue = Math.max(...list.map(item => Number(opts.getRawValue(item) || 0)), 1)
-      el.innerHTML = list.map((item, idx) => {
-        const rank = Number(item.rank || idx + 1)
+      const ranked = assignCompetitionRanks(list, item => opts.formatValue(item))
+      el.innerHTML = ranked.map(({ item, rank, isTie }) => {
         const barWidth = Math.min(100, Math.max(0, opts.getBarWidth(item, maxValue)))
         const rowTone = rank === 1
           ? `${opts.topBg} border ${opts.topBorder}`
@@ -2021,7 +2052,7 @@
           <div class="p-2.5 rounded-xl ${rowTone} ${opts.hoverBorder} transition space-y-1.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2 min-w-0">
-                ${getBehindRankBadge(rank, opts.theme)}
+                ${getBehindRankBadge(rank, opts.theme, isTie)}
                 <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.group_nm)}</span>
               </div>
               <div class="text-right shrink-0">
@@ -2099,8 +2130,8 @@
       if (consistentReaders.length === 0) {
         consistentEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">통독 기록이 없습니다.</p>'
       } else {
-        consistentEl.innerHTML = consistentReaders.map((item, idx) => {
-          const rank = Number(item.rank || idx + 1)
+        const rankedConsistent = assignCompetitionRanks(consistentReaders, item => Number(item.consistency_rate || 0).toFixed(1))
+        consistentEl.innerHTML = rankedConsistent.map(({ item, rank, isTie }) => {
           const readingDays = Number(item.reading_days || 0)
           const planDays = Number(item.plan_days || 0)
           const totalChapters = Number(item.total_chapters || 0)
@@ -2111,7 +2142,7 @@
           return `
             <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rank === 1 ? 'bg-emerald-50/80 border border-emerald-200' : 'bg-slate-50/80 border border-slate-200/70'} hover:border-emerald-300 transition">
               <div class="flex items-center gap-2 min-w-0">
-                ${getBehindRankBadge(rank, 'emerald')}
+                ${getBehindRankBadge(rank, 'emerald', isTie)}
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.nickname)}</span>
@@ -2146,8 +2177,8 @@
             }
             return spanMin > 0 ? `소요 ${spanMin}분` : ''
           }
-          intensiveEl.innerHTML = intensiveReaders.map((item, idx) => {
-            const rank = Number(item.rank || idx + 1)
+          const rankedIntensive = assignCompetitionRanks(intensiveReaders, item => Number(item.chapters || 0))
+          intensiveEl.innerHTML = rankedIntensive.map(({ item, rank, isTie }) => {
             const chapters = Number(item.chapters || 0)
             const totalChapters = Number(item.total_chapters || 0)
             const subtext = [
@@ -2158,7 +2189,7 @@
             return `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rank === 1 ? 'bg-amber-50/80 border border-amber-200' : 'bg-slate-50/80 border border-slate-200/70'} hover:border-amber-300 transition">
                 <div class="flex items-center gap-2 min-w-0">
-                  ${getBehindRankBadge(rank, 'amber')}
+                  ${getBehindRankBadge(rank, 'amber', isTie)}
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="text-xs font-bold text-slate-900 truncate">${escapeHtml(item.nickname)}</span>
@@ -2185,8 +2216,8 @@
         } else if (hottestHours.length === 0) {
           hottestHoursEl.innerHTML = '<p class="text-xs text-slate-500 text-center py-4">시간대별 동시 통독 기록이 없습니다.</p>'
         } else {
-          hottestHoursEl.innerHTML = hottestHours.map((item, idx) => {
-            const rank = Number(item.rank || idx + 1)
+          const rankedHours = assignCompetitionRanks(hottestHours, item => Number(item.user_count || 0))
+          hottestHoursEl.innerHTML = rankedHours.map(({ item, rank, isTie }) => {
             const userCount = Number(item.user_count || 0)
             const totalUsers = Number(item.total_users || 0)
             const rate = Number(item.participation_rate || 0).toFixed(1)
@@ -2201,7 +2232,7 @@
             return `
               <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl ${rank === 1 ? 'bg-orange-50/80 border border-orange-200' : 'bg-slate-50/80 border border-slate-200/70'} hover:border-orange-300 transition">
                 <div class="flex items-center gap-2 min-w-0">
-                  ${getBehindRankBadge(rank, 'orange')}
+                  ${getBehindRankBadge(rank, 'orange', isTie)}
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="text-xs font-bold text-slate-900">${escapeHtml(item.date || '')} ${dowText}</span>
