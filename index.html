@@ -847,7 +847,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.10.261202.1847</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.10.261202.1857</span>
       </div>
     </div>
   </footer>
@@ -900,7 +900,7 @@
     )
 
     // 전역 상태 변수
-    const APP_VERSION = 'ver.1.10.261202.1847'
+    const APP_VERSION = 'ver.1.10.261202.1857'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -1671,15 +1671,19 @@
         return
       }
 
-      // 정렬: 전체 완독률 내림차순 (동률 시 구약 -> 신약 -> 총 장수)
-      const sorted = [...groups].sort((a, b) => 
+      // 정렬: 전체(신구약) 완독률 -> 구약 완독률 -> 신약 완독률 -> 총 장수 내림차순
+      const sorted = [...groups].sort((a, b) =>
         (Number(b.all_rate || 0) - Number(a.all_rate || 0)) ||
         (Number(b.ot_rate || 0) - Number(a.ot_rate || 0)) ||
+        (Number(b.nt_rate || 0) - Number(a.nt_rate || 0)) ||
         (Number(b.total_chapters || 0) - Number(a.total_chapters || 0))
       )
 
-      // 전체 완독률(소수 첫째 자리 표시 기준) 동률 시 공동 순위(1, 1, 3...) 부여
-      const rankedGroups = assignCompetitionRanks(sorted, g => Number(g.all_rate || 0).toFixed(1))
+      // 전체(신구약) -> 구약 -> 신약 완독률(소수 첫째 자리 표시 기준) 모두 동률일 때 공동 순위(1, 1, 3...) 부여
+      const rankedGroups = assignCompetitionRanks(
+        sorted,
+        g => `${Number(g.all_rate || 0).toFixed(1)}|${Number(g.ot_rate || 0).toFixed(1)}|${Number(g.nt_rate || 0).toFixed(1)}`
+      )
 
       container.innerHTML = rankedGroups.map(({ item: g, rank, isTie }) => {
         const userCnt = Number(g.user_count || 0)
