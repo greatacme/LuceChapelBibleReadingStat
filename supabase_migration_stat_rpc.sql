@@ -1,18 +1,22 @@
 -- 기간 카드: 플랜 최초 날짜 ~ LEAST(최종 완료 기록일, 플랜 최종 날짜).
 -- 그 외 통계: 플랜 최초 날짜 ~ 최종 완료 기록일(양 끝 포함).
 -- ============================================================
--- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.6.261202.1044)
+-- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.7.261202.1200)
 -- ============================================================
 -- 변경 사항:
--- 1. [신규] 비하인드 통계(behind_stats) TOP 5 추가:
---    - 새벽 통독왕 (dawn_readers): KST 03~06시(03:00~05:59) 읽은 장수 기준 (1일 50장 이상 제외)
---    - 심야 통독왕 (late_night_readers): KST 23~03시(23:00~02:59) 읽은 장수 기준 (1일 50장 이상 제외)
+-- 1. [개선] 일괄 등록 제외 기준을 "1일 50장 이상(일 단위 제외)"에서 연속 등록 세션 기준(B 단순안)으로 대체:
+--    - 직전 완료 기록과 60초 이내로 이어진 연속 등록 세션 중 25장 이상 · 분당 2장 이상인 세션만 제외
+--    - 같은 날 다른 시간대의 정상 등록 및 개요/월별/조별/개인 진도율은 원본 기록 유지
+-- 2. 비하인드 통계(behind_stats) TOP 5 유지 및 추가:
+--    - 새벽 통독왕 (dawn_readers): KST 03~06시(03:00~05:59) 읽은 장수 기준 (일괄 등록 세션 제외)
+--    - 심야 통독왕 (late_night_readers): KST 23~03시(23:00~02:59) 읽은 장수 기준 (일괄 등록 세션 제외)
+--    - 집중 통독왕 (intensive_readers): 하루 최다 집중 통독 1인 최고 일일 장수 기준 (일괄 등록 세션 제외)
 --    - 꾸준함의 달인 (consistent_readers): 전체 성도 대상, 소속 플랜 전체 일자 대비 출석률 기준
 --    - 그룹 결속력 세부항목별 (group_cohesion_details): 동반출석률(플랜 전체 일자 기준) / 진도 균형도 / 함께 읽은 날(개인 제외) 각각 TOP 5 (가중치·참여율 제외)
--- 2. 전체 통계에서 "제2청장년회" 제외
--- 3. 완독 달성일(finished_at) 고정일자 산출 및 조별 완독률 유지
--- 4. 순수 읽기 전용(STABLE) CTE 방식 유지 (테이블 변경/삭제 일체 없음)
--- 5. 버전 표기 체계를 ver.major.minor.yymmdd.hh24mi 형식으로 변경
+-- 3. 전체 통계에서 "제2청장년회" 제외
+-- 4. 완독 달성일(finished_at) 고정일자 산출 및 조별 완독률 유지
+-- 5. 순수 읽기 전용(STABLE) CTE 방식 유지 (테이블 변경/삭제 일체 없음)
+-- 6. 버전 표기 체계: ver.major.minor.yymmdd.hh24mi
 -- ============================================================
 
 CREATE OR REPLACE FUNCTION public.get_bible_reading_stats(
@@ -83,17 +87,45 @@ BEGIN
     JOIN tgt_plans tp ON r.plan_id = tp.id
     WHERE r.completed = true
   ),
-  -- 1인 KST 하루 50장 이상인 사용자/날짜의 기록만 패턴 통계에서 제외.
-  -- 개요/월별/조별/개인 진도율은 원본 tgt_records를 그대로 사용.
-  user_daily_counts AS (
-    SELECT user_id, read_date, COUNT(*) AS chapters
-    FROM tgt_records
-    GROUP BY user_id, read_date
+  -- 일괄 등록 세션(직전 완료와 60초 이내로 이어진 연속 등록 묶음 중
+  -- 25장 이상 & 분당 2장 이상)의 기록만 패턴 통계에서 제외.
+  -- 같은 날 다른 시간대의 정상 등록 세션 및 개요/월별/조별/개인 진도율은 원본 tgt_records를 유지.
+  record_gaps AS (
+    SELECT r.*,
+           EXTRACT(EPOCH FROM (
+             r.updated_at - LAG(r.updated_at) OVER (
+               PARTITION BY r.user_id
+               ORDER BY r.updated_at ASC, r.id ASC
+             )
+           )) AS gap_sec
+    FROM tgt_records r
+  ),
+  record_sessions AS (
+    SELECT rg.*,
+           SUM(CASE WHEN rg.gap_sec IS NULL OR rg.gap_sec > 60 THEN 1 ELSE 0 END) OVER (
+             PARTITION BY rg.user_id
+             ORDER BY rg.updated_at ASC, rg.id ASC
+           ) AS session_id
+    FROM record_gaps rg
+  ),
+  session_stats AS (
+    SELECT user_id,
+           session_id,
+           COUNT(*) AS chapters,
+           EXTRACT(EPOCH FROM (MAX(updated_at) - MIN(updated_at))) AS span_sec
+    FROM record_sessions
+    GROUP BY user_id, session_id
   ),
   pattern_records AS (
-    SELECT r.* FROM tgt_records r
-    JOIN user_daily_counts d ON d.user_id = r.user_id AND d.read_date = r.read_date
-    WHERE d.chapters < 50
+    SELECT rs.*
+    FROM record_sessions rs
+    JOIN session_stats ss
+      ON ss.user_id = rs.user_id
+     AND ss.session_id = rs.session_id
+    WHERE NOT (
+      ss.chapters >= 25
+      AND (ss.span_sec <= 0 OR ss.chapters / (ss.span_sec / 60.0) >= 2.0)
+    )
   ),
   -- 6. 사용자별 구약/신약/전체 장별 완료 순번 부여 (정확한 완독 달성일 계산용)
   ranked_records AS (
@@ -259,7 +291,7 @@ BEGIN
       GROUP BY d.num, d.name
     ) sub
   ),
-  -- 16. 시간대별 차트 (0시~23시, 1인 하루 50장 이상 등록분 제외)
+  -- 16. 시간대별 차트 (0시~23시, 일괄 등록 세션 제외)
   hourly_data AS (
     SELECT COALESCE(JSONB_AGG(sub), '[]'::JSONB) AS json_val
     FROM (
@@ -335,7 +367,7 @@ BEGIN
       ORDER BY nt_finished_at ASC, nickname ASC
     ) sub
   ),
-  -- 20. 비하인드 통계 1: 새벽시간(KST 04:00~06:59) 최다 통독 성도 TOP 5 (1일 50장 이상 제외)
+  -- 20. 비하인드 통계 1: 새벽시간(KST 03:00~05:59) 최다 통독 성도 TOP 5 (일괄 등록 세션 제외)
   user_pattern_totals AS (
     SELECT user_id, COUNT(*)::BIGINT AS pattern_chapters
     FROM pattern_records
@@ -362,7 +394,7 @@ BEGIN
       LIMIT 5
     ) sub
   ),
-  -- 20-2. 비하인드 통계 1-2: 심야시간(KST 23:00~02:59) 최다 통독 성도 TOP 5 (1일 50장 이상 제외)
+  -- 20-2. 비하인드 통계 1-2: 심야시간(KST 23:00~02:59) 최다 통독 성도 TOP 5 (일괄 등록 세션 제외)
   behind_late_night_readers AS (
     SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
     FROM (
@@ -381,6 +413,50 @@ BEGIN
       GROUP BY r.user_id, r.nickname, r.group_nm, upt.pattern_chapters
       HAVING COUNT(*) > 0
       ORDER BY COUNT(*) DESC, COUNT(DISTINCT r.read_date) DESC, r.nickname ASC, r.user_id ASC
+      LIMIT 5
+    ) sub
+  ),
+  -- 20-3. 비하인드 통계 1-3: 하루 최다 집중 통독 성도 TOP 5 (1인 1최고기록, 일괄 등록 세션 제외)
+  user_pattern_daily AS (
+    SELECT r.user_id,
+           r.nickname,
+           r.group_nm,
+           r.read_date,
+           COUNT(*)::BIGINT AS chapters,
+           ROUND(EXTRACT(EPOCH FROM (MAX(r.updated_at) - MIN(r.updated_at))) / 60.0)::INT AS span_minutes
+    FROM pattern_records r
+    GROUP BY r.user_id, r.nickname, r.group_nm, r.read_date
+  ),
+  user_best_reading_day AS (
+    SELECT user_id,
+           nickname,
+           group_nm,
+           read_date AS best_date,
+           chapters,
+           span_minutes,
+           ROW_NUMBER() OVER (
+             PARTITION BY user_id
+             ORDER BY chapters DESC, span_minutes DESC, read_date ASC
+           ) AS rn
+    FROM user_pattern_daily
+  ),
+  behind_intensive_readers AS (
+    SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
+    FROM (
+      SELECT ROW_NUMBER() OVER (
+               ORDER BY ub.chapters DESC, COALESCE(up.total_count, 0) DESC, ub.best_date ASC, ub.nickname ASC, ub.user_id ASC
+             ) AS rank,
+             ub.user_id,
+             ub.nickname,
+             ub.group_nm,
+             ub.chapters,
+             ub.best_date::TEXT AS best_date,
+             ub.span_minutes,
+             COALESCE(up.total_count, 0)::BIGINT AS total_chapters
+      FROM user_best_reading_day ub
+      LEFT JOIN user_progress up ON up.user_id = ub.user_id
+      WHERE ub.rn = 1 AND ub.chapters > 0
+      ORDER BY ub.chapters DESC, COALESCE(up.total_count, 0) DESC, ub.best_date ASC, ub.nickname ASC, ub.user_id ASC
       LIMIT 5
     ) sub
   ),
@@ -527,7 +603,7 @@ BEGIN
     ) sub
   )
   SELECT jsonb_build_object(
-    'stats_version', 'ver.1.6.261202.1044',
+    'stats_version', 'ver.1.7.261202.1200',
     'personal_progress', (SELECT COALESCE(JSONB_AGG(TO_JSONB(up) ORDER BY up.total_count DESC, up.nickname, up.user_id), '[]'::JSONB) FROM user_progress up),
     'ministry', jsonb_build_object(
       'code_cd', p_ministry_cd,
@@ -551,6 +627,7 @@ BEGIN
     'behind_stats', jsonb_build_object(
       'dawn_readers', (SELECT json_val FROM behind_dawn_readers),
       'late_night_readers', (SELECT json_val FROM behind_late_night_readers),
+      'intensive_readers', (SELECT json_val FROM behind_intensive_readers),
       'consistent_readers', (SELECT json_val FROM behind_consistent_readers),
       'group_cohesion_details', jsonb_build_object(
         'daily_sync_rate', (SELECT json_val FROM behind_cohesion_daily_sync),
