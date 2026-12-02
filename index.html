@@ -580,9 +580,9 @@
                 <h3 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
                   <span>🌙 심야 통독왕 TOP 5</span>
                 </h3>
-                <p class="text-xs text-slate-600 mt-0.5">심야시간(23:00~01:59)에 가장 많이 읽은 성도 (1일 50장 이상 제외)</p>
+                <p class="text-xs text-slate-600 mt-0.5">심야시간(23:00~02:59)에 가장 많이 읽은 성도 (1일 50장 이상 제외)</p>
               </div>
-              <span class="text-[11px] bg-blue-50 text-blue-900 border border-blue-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">KST 23~02시</span>
+              <span class="text-[11px] bg-blue-50 text-blue-900 border border-blue-200/70 font-bold px-2 py-0.5 rounded-full whitespace-nowrap">KST 23~03시</span>
             </div>
             <div id="behindNightList" class="space-y-2">
               <p class="text-xs text-slate-500 text-center py-4">불러오는 중...</p>
@@ -690,7 +690,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.6.261202.1025</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.6.261202.1044</span>
       </div>
     </div>
   </footer>
@@ -743,7 +743,7 @@
     )
 
     // 전역 상태 변수
-    const APP_VERSION = 'ver.1.6.261202.1025'
+    const APP_VERSION = 'ver.1.6.261202.1044'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -1696,7 +1696,7 @@
         emptyMessage: '새벽 시간대(03:00~05:59) 통독 기록이 없습니다.'
       })
 
-      // 2. 심야 통독왕 TOP 5 (KST 23:00~01:59)
+      // 2. 심야 통독왕 TOP 5 (KST 23:00~02:59)
       renderTimeReaderList(nightEl, behindStats.late_night_readers, {
         theme: 'blue',
         topBg: 'bg-blue-50/80',
@@ -1708,7 +1708,7 @@
         ratioField: 'night_ratio',
         daysLabel: '심야',
         ratioLabel: '심야비중',
-        emptyMessage: '심야 시간대(23:00~01:59) 통독 기록이 없습니다.'
+        emptyMessage: '심야 시간대(23:00~02:59) 통독 기록이 없습니다.'
       })
 
       // 3. 꾸준함의 달인 TOP 5 (전체 성도 대상, 소속 플랜 전체 일자 대비 출석률 기준)

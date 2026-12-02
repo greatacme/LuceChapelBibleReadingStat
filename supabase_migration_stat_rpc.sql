@@ -1,12 +1,12 @@
 -- 기간 카드: 플랜 최초 날짜 ~ LEAST(최종 완료 기록일, 플랜 최종 날짜).
 -- 그 외 통계: 플랜 최초 날짜 ~ 최종 완료 기록일(양 끝 포함).
 -- ============================================================
--- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.6.261202.1025)
+-- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.6.261202.1044)
 -- ============================================================
 -- 변경 사항:
 -- 1. [신규] 비하인드 통계(behind_stats) TOP 5 추가:
 --    - 새벽 통독왕 (dawn_readers): KST 03~06시(03:00~05:59) 읽은 장수 기준 (1일 50장 이상 제외)
---    - 심야 통독왕 (late_night_readers): KST 23~02시(23:00~01:59) 읽은 장수 기준 (1일 50장 이상 제외)
+--    - 심야 통독왕 (late_night_readers): KST 23~03시(23:00~02:59) 읽은 장수 기준 (1일 50장 이상 제외)
 --    - 꾸준함의 달인 (consistent_readers): 전체 성도 대상, 소속 플랜 전체 일자 대비 출석률 기준
 --    - 그룹 결속력 세부항목별 (group_cohesion_details): 동반출석률(플랜 전체 일자 기준) / 진도 균형도 / 함께 읽은 날(개인 제외) 각각 TOP 5 (가중치·참여율 제외)
 -- 2. 전체 통계에서 "제2청장년회" 제외
@@ -362,7 +362,7 @@ BEGIN
       LIMIT 5
     ) sub
   ),
-  -- 20-2. 비하인드 통계 1-2: 심야시간(KST 23:00~01:59) 최다 통독 성도 TOP 5 (1일 50장 이상 제외)
+  -- 20-2. 비하인드 통계 1-2: 심야시간(KST 23:00~02:59) 최다 통독 성도 TOP 5 (1일 50장 이상 제외)
   behind_late_night_readers AS (
     SELECT COALESCE(JSONB_AGG(sub ORDER BY rank), '[]'::JSONB) AS json_val
     FROM (
@@ -377,7 +377,7 @@ BEGIN
              COALESCE(ROUND(COUNT(*)::NUMERIC / NULLIF(upt.pattern_chapters, 0) * 100, 1), 0) AS night_ratio
       FROM pattern_records r
       LEFT JOIN user_pattern_totals upt ON upt.user_id = r.user_id
-      WHERE r.hour_num IN (23, 0, 1)
+      WHERE r.hour_num IN (23, 0, 1, 2)
       GROUP BY r.user_id, r.nickname, r.group_nm, upt.pattern_chapters
       HAVING COUNT(*) > 0
       ORDER BY COUNT(*) DESC, COUNT(DISTINCT r.read_date) DESC, r.nickname ASC, r.user_id ASC
@@ -527,7 +527,7 @@ BEGIN
     ) sub
   )
   SELECT jsonb_build_object(
-    'stats_version', 'ver.1.6.261202.1025',
+    'stats_version', 'ver.1.6.261202.1044',
     'personal_progress', (SELECT COALESCE(JSONB_AGG(TO_JSONB(up) ORDER BY up.total_count DESC, up.nickname, up.user_id), '[]'::JSONB) FROM user_progress up),
     'ministry', jsonb_build_object(
       'code_cd', p_ministry_cd,
