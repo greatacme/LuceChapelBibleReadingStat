@@ -1,11 +1,11 @@
 -- 기간 카드: 플랜 최초 날짜 ~ LEAST(최종 완료 기록일, 플랜 최종 날짜).
 -- 그 외 통계: 플랜 최초 날짜 ~ 최종 완료 기록일(양 끝 포함).
 -- ============================================================
--- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.10.261202.1544)
+-- Luce Chapel Bible Reading 종합 통계 RPC 함수 (ver.1.11.261210.1605)
 -- ============================================================
 -- 변경 사항:
--- 1. [추가] 일자별 참여 인원수 TOP 5 / BOTTOM 5 (top_user_days, bottom_user_days) 추가 (일괄 등록 세션 제외, pattern_records 기준)
--- 2. [정리] 비하인드 통계(behind_stats)에서 중복된 peak_attendance_days 제거 (일별 현황의 top_user_days로 통합)
+-- 1. [추가] groups.use_yn = 'Y' 및 users.use_yn = 'Y' 조건 추가 (사용여부 Y인 그룹·사용자만 전체 통계에 반영)
+-- 2. [유지] 일자별 참여 인원수 TOP 5 / BOTTOM 5 (top_user_days, bottom_user_days) 유지 (일괄 등록 세션 제외, pattern_records 기준)
 -- 3. [유지] 일자별 추이(daily_trend)의 일별 순 참여 인원수(users) 필드 유지
 -- 4. [유지] 비하인드 통계(behind_stats) 공동체 동시 통독 하이라이트 2종 유지:
 --    - 가장 뜨거운 1시간 TOP 5 (hottest_hours): KST 일자·시간대(1시간 단위) 동시 참여 인원수 기준
@@ -51,21 +51,23 @@ BEGIN
     SELECT '2026 연세대학교회 성경통독', '연세대학교회'
     LIMIT 1
   ),
-  -- 2. 해당 시즌 소속 그룹 ("제2청장년회" 제외)
+  -- 2. 해당 시즌 소속 그룹 ("제2청장년회" 제외, 사용여부 Y만 포함)
   tgt_groups AS (
     SELECT g.group_code,
            COALESCE(g.group_nm, g.group_code) AS group_nm,
            COALESCE(g.plan_set_cd, '1') AS plan_set_cd
     FROM public.groups g
     WHERE g.ministry_cd = p_ministry_cd
+      AND UPPER(TRIM(COALESCE(g.use_yn, ''))) = 'Y'
       AND TRIM(COALESCE(g.group_nm, '')) <> '제2청장년회'
       AND TRIM(COALESCE(g.group_code, '')) <> '제2청장년회'
   ),
-  -- 3. 대상 사용자
+  -- 3. 대상 사용자 (사용여부 Y만 포함)
   tgt_users AS (
     SELECT u.id, u.nickname, u.group_code, tg.group_nm, tg.plan_set_cd
     FROM public.users u
     JOIN tgt_groups tg ON u.group_code = tg.group_code
+    WHERE UPPER(TRIM(COALESCE(u.use_yn, ''))) = 'Y'
   ),
   -- 4. 대상 플랜 및 구약/신약 구분
   tgt_plans AS (
@@ -705,7 +707,7 @@ BEGIN
     ) sub
   )
   SELECT jsonb_build_object(
-    'stats_version', 'ver.1.10.261202.1544',
+    'stats_version', 'ver.1.11.261210.1605',
     'personal_progress', (SELECT COALESCE(JSONB_AGG(TO_JSONB(up) ORDER BY up.total_count DESC, up.nickname, up.user_id), '[]'::JSONB) FROM user_progress up),
     'ministry', jsonb_build_object(
       'code_cd', p_ministry_cd,
