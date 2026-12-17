@@ -131,7 +131,7 @@
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2">
         <span class="text-base">ℹ️</span>
-        <span class="font-medium">
+        <span id="mockAlertText" class="font-medium">
           Supabase에 통계 함수(<code class="font-bold">get_bible_reading_stats</code>)가 아직 생성되지 않아 <strong>[시안용 샘플 데이터]</strong>로 미리보기 중입니다.
           <code class="bg-amber-100 px-1 py-0.5 rounded">supabase_migration_stat_rpc.sql</code>을 SQL Editor에서 실행하시면 즉시 실제 데이터로 연결됩니다.
         </span>
@@ -971,6 +971,29 @@
     // =========================================================================
     // 대시보드 데이터 로드 (Supabase RPC 호출 또는 샘플 데이터 폴백)
     // =========================================================================
+    function showMockAlertBanner(err) {
+      const bannerEl = document.getElementById('mockAlertBanner')
+      const textEl = document.getElementById('mockAlertText')
+      if (textEl) {
+        const code = String(err?.code || '')
+        const msg = String(err?.message || '')
+        const isMissingFn = code === 'PGRST202' || code === '42883' || /Could not find the function/i.test(msg)
+        const isTimeout = code === '57014' || /statement timeout/i.test(msg)
+
+        if (isMissingFn) {
+          textEl.innerHTML = 'Supabase에 통계 함수(<code class="font-bold">get_bible_reading_stats</code>)가 아직 생성되지 않아 <strong>[시안용 샘플 데이터]</strong>로 미리보기 중입니다. <code class="bg-amber-100 px-1 py-0.5 rounded">supabase_migration_stat_rpc.sql</code>을 SQL Editor에서 실행하시면 즉시 실제 데이터로 연결됩니다.'
+        } else if (isTimeout) {
+          textEl.innerHTML = 'Supabase 통계 조회 시간이 초과되어(timeout) <strong>[시안용 샘플 데이터]</strong>로 임시 표시 중입니다. 잠시 후 새로고침해 주세요.'
+        } else {
+          const detail = [code, msg].filter(Boolean).join(': ')
+          textEl.textContent = detail
+            ? `Supabase 통계 조회 중 오류(${detail})가 발생해 [시안용 샘플 데이터]로 임시 표시 중입니다. 잠시 후 새로고침해 주세요.`
+            : 'Supabase 통계 데이터를 불러오지 못해 [시안용 샘플 데이터]로 임시 표시 중입니다. 잠시 후 새로고침해 주세요.'
+        }
+      }
+      if (bannerEl) bannerEl.classList.remove('hidden')
+    }
+
     async function loadDashboardData() {
 
       try {
@@ -980,10 +1003,10 @@
 
         if (error) {
           console.warn('RPC get_bible_reading_stats 호출 실패 -> 샘플 데이터 모드 활성화:', error)
-          document.getElementById('mockAlertBanner').classList.remove('hidden')
+          showMockAlertBanner(error)
           dashboardData = generateMockStatsData(currentMinistryCd)
         } else if (!data) {
-          document.getElementById('mockAlertBanner').classList.remove('hidden')
+          showMockAlertBanner(null)
           dashboardData = generateMockStatsData(currentMinistryCd)
         } else {
           document.getElementById('mockAlertBanner').classList.add('hidden')
@@ -991,7 +1014,7 @@
         }
       } catch (err) {
         console.error('데이터 조회 중 오류 발생:', err)
-        document.getElementById('mockAlertBanner').classList.remove('hidden')
+        showMockAlertBanner(err)
         dashboardData = generateMockStatsData(currentMinistryCd)
       }
 

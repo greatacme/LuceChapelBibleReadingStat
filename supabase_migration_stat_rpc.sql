@@ -36,6 +36,8 @@ LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
 SET search_path = public
+SET statement_timeout = '15s'
+SET work_mem = '32MB'
 AS $$
 DECLARE
   v_result JSONB;
@@ -52,7 +54,7 @@ BEGIN
     LIMIT 1
   ),
   -- 2. 해당 시즌 소속 그룹 ("제2청장년회" 제외, 사용여부 Y만 포함)
-  tgt_groups AS (
+  tgt_groups AS MATERIALIZED (
     SELECT g.group_code,
            COALESCE(g.group_nm, g.group_code) AS group_nm,
            COALESCE(g.plan_set_cd, '1') AS plan_set_cd
@@ -63,30 +65,30 @@ BEGIN
       AND TRIM(COALESCE(g.group_code, '')) <> '제2청장년회'
   ),
   -- 3. 대상 사용자 (사용여부 Y만 포함)
-  tgt_users AS (
+  tgt_users AS MATERIALIZED (
     SELECT u.id, u.nickname, u.group_code, tg.group_nm, tg.plan_set_cd
     FROM public.users u
     JOIN tgt_groups tg ON u.group_code = tg.group_code
     WHERE UPPER(TRIM(COALESCE(u.use_yn, ''))) = 'Y'
   ),
   -- 4. 대상 플랜 및 구약/신약 구분
-  tgt_plans AS (
+  tgt_plans AS MATERIALIZED (
     SELECT pl.id, pl.date, pl.book, pl.chapter_no, pl.plan_set_cd,
            COALESCE(b.testament, 'OT') AS testament
     FROM public.plans pl
     JOIN (SELECT DISTINCT plan_set_cd FROM tgt_groups) g ON pl.plan_set_cd = g.plan_set_cd
     LEFT JOIN public.book b ON b.name_ko = pl.book
   ),
-  -- 5. 해당 시즌의 전체 완료 기록 (날짜 제한 없음, KST로 날짜/시간 집계)
-  tgt_records AS (
+  -- 5. 해당 시즌의 전체 완료 기록 (날짜 제한 없음, KST 변환 1회 계산)
+  tgt_records AS MATERIALIZED (
     SELECT r.id,
            r.user_id,
            r.plan_id,
            r.updated_at,
-           (r.updated_at AT TIME ZONE 'Asia/Seoul')::DATE AS read_date,
-           TO_CHAR(r.updated_at AT TIME ZONE 'Asia/Seoul', 'YYYY-MM') AS read_month,
-           EXTRACT(DOW FROM (r.updated_at AT TIME ZONE 'Asia/Seoul'))::INT AS dow_num,
-           EXTRACT(HOUR FROM (r.updated_at AT TIME ZONE 'Asia/Seoul'))::INT AS hour_num,
+           kst.ts::DATE AS read_date,
+           TO_CHAR(kst.ts, 'YYYY-MM') AS read_month,
+           EXTRACT(DOW FROM kst.ts)::INT AS dow_num,
+           EXTRACT(HOUR FROM kst.ts)::INT AS hour_num,
            u.nickname,
            u.group_code,
            u.group_nm,
@@ -94,11 +96,12 @@ BEGIN
     FROM public.records r
     JOIN tgt_users u ON r.user_id = u.id
     JOIN tgt_plans tp ON r.plan_id = tp.id
+    CROSS JOIN LATERAL (SELECT (r.updated_at AT TIME ZONE 'Asia/Seoul') AS ts) kst
     WHERE r.completed = true
   ),
   -- 일괄 등록 세션(직전 완료와 60초 이내로 이어진 연속 등록 묶음 중
   -- 25장 이상 & 분당 2장 이상)의 기록만 패턴/월별 통계에서 제외.
-  -- 같은 날 다른 시간대의 정상 등록 세션 및 개요/조별/개인 진도율은 원본 tgt_records를 유지.
+  -- 같은 정렬 키(user_id, updated_at, id)에서 total_seq도 함께 계산.
   record_gaps AS (
     SELECT r.*,
            EXTRACT(EPOCH FROM (
@@ -106,10 +109,14 @@ BEGIN
                PARTITION BY r.user_id
                ORDER BY r.updated_at ASC, r.id ASC
              )
-           )) AS gap_sec
+           )) AS gap_sec,
+           ROW_NUMBER() OVER (
+             PARTITION BY r.user_id
+             ORDER BY r.updated_at ASC, r.id ASC
+           ) AS total_seq
     FROM tgt_records r
   ),
-  record_sessions AS (
+  record_sessions AS MATERIALIZED (
     SELECT rg.*,
            SUM(CASE WHEN rg.gap_sec IS NULL OR rg.gap_sec > 60 THEN 1 ELSE 0 END) OVER (
              PARTITION BY rg.user_id
@@ -125,8 +132,15 @@ BEGIN
     FROM record_sessions
     GROUP BY user_id, session_id
   ),
-  pattern_records AS (
-    SELECT rs.*
+  pattern_records AS MATERIALIZED (
+    SELECT rs.id,
+           rs.user_id,
+           rs.updated_at,
+           rs.read_date,
+           rs.read_month,
+           rs.hour_num,
+           rs.nickname,
+           rs.group_nm
     FROM record_sessions rs
     JOIN session_stats ss
       ON ss.user_id = rs.user_id
@@ -136,20 +150,17 @@ BEGIN
       AND (ss.span_sec <= 0 OR ss.chapters / (ss.span_sec / 60.0) >= 2.0)
     )
   ),
-  -- 6. 사용자별 구약/신약/전체 장별 완료 순번 부여 (정확한 완독 달성일 계산용)
+  -- 6. 사용자별 구약/신약 장별 완료 순번 부여 (정확한 완독 달성일 계산용)
   ranked_records AS (
     SELECT r.user_id,
            r.testament,
            r.read_date,
+           r.total_seq,
            ROW_NUMBER() OVER (
              PARTITION BY r.user_id, r.testament
              ORDER BY r.updated_at ASC, r.id ASC
-           ) AS testament_seq,
-           ROW_NUMBER() OVER (
-             PARTITION BY r.user_id
-             ORDER BY r.updated_at ASC, r.id ASC
-           ) AS total_seq
-    FROM tgt_records r
+           ) AS testament_seq
+    FROM record_sessions r
   ),
   -- 7. 사용자별 정확한 완독 달성 일자
   user_finish_dates AS (
@@ -193,55 +204,70 @@ BEGIN
     FROM record_range rr
     CROSS JOIN plan_range pr
   ),
-  -- 9. 사용자별 누적 완독 현황
-  user_progress AS (
+  -- 9. 사용자별 누적 완독 현황 (tgt_records 선집계 후 조인)
+  user_record_counts AS (
+    SELECT user_id,
+           COUNT(*) FILTER (WHERE testament = 'OT') AS ot_count,
+           COUNT(*) FILTER (WHERE testament = 'NT') AS nt_count,
+           COUNT(*) AS total_count
+    FROM tgt_records
+    GROUP BY user_id
+  ),
+  user_progress AS MATERIALIZED (
     SELECT u.id AS user_id,
            u.nickname,
            u.group_code,
            u.group_nm,
-           COUNT(r.id) FILTER (WHERE tp.testament = 'OT') AS ot_count,
-           COUNT(r.id) FILTER (WHERE tp.testament = 'NT') AS nt_count,
-           COUNT(r.id) AS total_count,
-           CASE WHEN COUNT(r.id) FILTER (WHERE tp.testament = 'OT') >= 929 THEN ufd.ot_finished_at END AS ot_finished_at,
-           CASE WHEN COUNT(r.id) FILTER (WHERE tp.testament = 'NT') >= 260 THEN ufd.nt_finished_at END AS nt_finished_at,
-           CASE WHEN COUNT(r.id) >= 1189 THEN ufd.all_finished_at END AS all_finished_at
+           COALESCE(urc.ot_count, 0) AS ot_count,
+           COALESCE(urc.nt_count, 0) AS nt_count,
+           COALESCE(urc.total_count, 0) AS total_count,
+           CASE WHEN COALESCE(urc.ot_count, 0) >= 929 THEN ufd.ot_finished_at END AS ot_finished_at,
+           CASE WHEN COALESCE(urc.nt_count, 0) >= 260 THEN ufd.nt_finished_at END AS nt_finished_at,
+           CASE WHEN COALESCE(urc.total_count, 0) >= 1189 THEN ufd.all_finished_at END AS all_finished_at
     FROM tgt_users u
-    LEFT JOIN tgt_records r ON r.user_id = u.id
-    LEFT JOIN tgt_plans tp ON r.plan_id = tp.id
+    LEFT JOIN user_record_counts urc ON urc.user_id = u.id
     LEFT JOIN user_finish_dates ufd ON ufd.user_id = u.id
-    GROUP BY u.id, u.nickname, u.group_code, u.group_nm,
-             ufd.ot_finished_at, ufd.nt_finished_at, ufd.all_finished_at
   ),
-  -- 10. 개요 요약
+  -- 10. 개요 요약 (user_progress 단일 집계)
+  overview_agg AS (
+    SELECT COUNT(*)::BIGINT AS total_users,
+           COUNT(*) FILTER (WHERE total_count > 0)::BIGINT AS active_users,
+           COALESCE(SUM(total_count), 0)::BIGINT AS total_read_chapters,
+           COUNT(*) FILTER (WHERE ot_count >= 929)::BIGINT AS ot_finishers_cnt,
+           COUNT(*) FILTER (WHERE nt_count >= 260)::BIGINT AS nt_finishers_cnt,
+           COUNT(*) FILTER (WHERE (ot_count >= 929 AND nt_count >= 260) OR total_count >= 1189)::BIGINT AS all_finishers_cnt
+    FROM user_progress
+  ),
   overview_data AS (
     SELECT
       cr.start_date::TEXT AS start_date,
       cr.end_date::TEXT AS end_date,
       GREATEST(0, COALESCE(cr.end_date - cr.start_date + 1, 0)) AS elapsed_days,
-      (SELECT COUNT(*) FROM tgt_users) AS total_users,
-      (SELECT COUNT(DISTINCT user_id) FROM tgt_records) AS active_users,
-      (SELECT COUNT(*) FROM tgt_records) AS total_read_chapters,
-      CASE WHEN (SELECT COUNT(*) FROM tgt_users) > 0 AND (rr.end_date - rr.start_date + 1) > 0
-           THEN ROUND((SELECT COUNT(*) FROM tgt_records)::NUMERIC / GREATEST(1, (rr.end_date - rr.start_date + 1)) / (SELECT COUNT(*) FROM tgt_users), 2)
+      oa.total_users,
+      oa.active_users,
+      oa.total_read_chapters,
+      CASE WHEN oa.total_users > 0 AND (rr.end_date - rr.start_date + 1) > 0
+           THEN ROUND(oa.total_read_chapters::NUMERIC / GREATEST(1, (rr.end_date - rr.start_date + 1)) / oa.total_users, 2)
            ELSE 0
       END AS daily_avg_per_user,
-      (SELECT COUNT(*) FROM user_progress WHERE ot_count >= 929) AS ot_finishers_cnt,
-      CASE WHEN (SELECT COUNT(*) FROM tgt_users) > 0
-           THEN ROUND((SELECT COUNT(*) FROM user_progress WHERE ot_count >= 929)::NUMERIC / (SELECT COUNT(*) FROM tgt_users) * 100, 1)
+      oa.ot_finishers_cnt,
+      CASE WHEN oa.total_users > 0
+           THEN ROUND(oa.ot_finishers_cnt::NUMERIC / oa.total_users * 100, 1)
            ELSE 0
       END AS ot_rate,
-      (SELECT COUNT(*) FROM user_progress WHERE nt_count >= 260) AS nt_finishers_cnt,
-      CASE WHEN (SELECT COUNT(*) FROM tgt_users) > 0
-           THEN ROUND((SELECT COUNT(*) FROM user_progress WHERE nt_count >= 260)::NUMERIC / (SELECT COUNT(*) FROM tgt_users) * 100, 1)
+      oa.nt_finishers_cnt,
+      CASE WHEN oa.total_users > 0
+           THEN ROUND(oa.nt_finishers_cnt::NUMERIC / oa.total_users * 100, 1)
            ELSE 0
       END AS nt_rate,
-      (SELECT COUNT(*) FROM user_progress WHERE (ot_count >= 929 AND nt_count >= 260) OR total_count >= 1189) AS all_finishers_cnt,
-      CASE WHEN (SELECT COUNT(*) FROM tgt_users) > 0
-           THEN ROUND((SELECT COUNT(*) FROM user_progress WHERE (ot_count >= 929 AND nt_count >= 260) OR total_count >= 1189)::NUMERIC / (SELECT COUNT(*) FROM tgt_users) * 100, 1)
+      oa.all_finishers_cnt,
+      CASE WHEN oa.total_users > 0
+           THEN ROUND(oa.all_finishers_cnt::NUMERIC / oa.total_users * 100, 1)
            ELSE 0
       END AS all_rate
     FROM record_range rr
     CROSS JOIN card_range cr
+    CROSS JOIN overview_agg oa
   ),
   -- 기간 전체를 달력으로 생성하여 무기록일도 0장으로 포함.
   calendar_days AS (
@@ -249,13 +275,20 @@ BEGIN
     FROM record_range rr
     CROSS JOIN LATERAL generate_series(rr.start_date::TIMESTAMP, rr.end_date::TIMESTAMP, INTERVAL '1 day') AS day
   ),
-  daily_counts AS (
+  daily_pattern_agg AS MATERIALIZED (
+    SELECT read_date,
+           TO_CHAR(read_date, 'YYYY-MM') AS read_month,
+           COUNT(*)::BIGINT AS chapters,
+           COUNT(DISTINCT user_id)::INT AS users
+    FROM pattern_records
+    GROUP BY read_date
+  ),
+  daily_counts AS MATERIALIZED (
     SELECT c.read_date,
-           COUNT(r.id)::BIGINT AS chapters,
-           COUNT(DISTINCT r.user_id)::INT AS users
+           COALESCE(dpa.chapters, 0)::BIGINT AS chapters,
+           COALESCE(dpa.users, 0)::INT AS users
     FROM calendar_days c
-    LEFT JOIN pattern_records r ON r.read_date = c.read_date
-    GROUP BY c.read_date
+    LEFT JOIN daily_pattern_agg dpa ON dpa.read_date = c.read_date
   ),
   daily_trend AS (
     SELECT COALESCE(JSONB_AGG(jsonb_build_object('date', read_date::TEXT, 'chapters', chapters, 'users', users) ORDER BY read_date), '[]'::JSONB) AS json_val
@@ -313,12 +346,12 @@ BEGIN
       LIMIT 5
     ) sub
   ),
-  -- 14. 월별 차트 (일괄 등록 세션 제외)
+  -- 14. 월별 차트 (일괄 등록 세션 제외, daily_pattern_agg 재사용)
   monthly_data AS (
     SELECT COALESCE(JSONB_AGG(sub), '[]'::JSONB) AS json_val
     FROM (
-      SELECT read_month AS month, COUNT(*)::BIGINT AS chapters
-      FROM pattern_records
+      SELECT read_month AS month, SUM(chapters)::BIGINT AS chapters
+      FROM daily_pattern_agg
       GROUP BY read_month
       ORDER BY read_month ASC
     ) sub
@@ -342,45 +375,38 @@ BEGIN
     FROM (
       WITH hours AS (
         SELECT generate_series(0, 23) AS h
+      ),
+      hourly_agg AS (
+        SELECT hour_num, COUNT(*)::BIGINT AS chapters
+        FROM pattern_records
+        GROUP BY hour_num
       )
       SELECT h.h AS hour,
              TO_CHAR(h.h, 'FM00') || '시' AS hour_label,
-             COALESCE(COUNT(r.id), 0)::BIGINT AS chapters
+             COALESCE(ha.chapters, 0)::BIGINT AS chapters
       FROM hours h
-      LEFT JOIN pattern_records r ON r.hour_num = h.h
-      GROUP BY h.h
+      LEFT JOIN hourly_agg ha ON ha.hour_num = h.h
       ORDER BY h.h ASC
     ) sub
   ),
-  -- 17. 조별 완독자 집계 (전체 / 구약 / 신약)
-  group_finisher_stats AS (
-    SELECT up.group_code,
-           COUNT(*) FILTER (WHERE up.ot_count >= 929) AS ot_finishers_cnt,
-           COUNT(*) FILTER (WHERE up.nt_count >= 260) AS nt_finishers_cnt,
-           COUNT(*) FILTER (WHERE (up.ot_count >= 929 AND up.nt_count >= 260) OR up.total_count >= 1189) AS all_finishers_cnt
-    FROM user_progress up
-    GROUP BY up.group_code
-  ),
-  -- 18. 조별 현황 (총 장수 + 1인당 평균 + 완독률 표 데이터)
+  -- 17~18. 조별 현황 (user_progress 기반 단일 집계: 총 장수 + 1인당 평균 + 완독률)
   groups_data AS (
     SELECT COALESCE(JSONB_AGG(sub), '[]'::JSONB) AS json_val
     FROM (
       SELECT g.group_code,
              g.group_nm,
-             COUNT(DISTINCT u.id)::BIGINT AS user_count,
-             COUNT(r.id)::BIGINT AS total_chapters,
-             ROUND(COUNT(r.id)::NUMERIC / NULLIF(COUNT(DISTINCT u.id), 0), 1) AS avg_per_user,
-             COALESCE(gfs.all_finishers_cnt, 0)::BIGINT AS all_finishers_cnt,
-             ROUND(COALESCE(gfs.all_finishers_cnt, 0)::NUMERIC / NULLIF(COUNT(DISTINCT u.id), 0) * 100, 1) AS all_rate,
-             COALESCE(gfs.ot_finishers_cnt, 0)::BIGINT AS ot_finishers_cnt,
-             ROUND(COALESCE(gfs.ot_finishers_cnt, 0)::NUMERIC / NULLIF(COUNT(DISTINCT u.id), 0) * 100, 1) AS ot_rate,
-             COALESCE(gfs.nt_finishers_cnt, 0)::BIGINT AS nt_finishers_cnt,
-             ROUND(COALESCE(gfs.nt_finishers_cnt, 0)::NUMERIC / NULLIF(COUNT(DISTINCT u.id), 0) * 100, 1) AS nt_rate
+             COUNT(up.user_id)::BIGINT AS user_count,
+             COALESCE(SUM(up.total_count), 0)::BIGINT AS total_chapters,
+             ROUND(COALESCE(SUM(up.total_count), 0)::NUMERIC / NULLIF(COUNT(up.user_id), 0), 1) AS avg_per_user,
+             COUNT(up.user_id) FILTER (WHERE (up.ot_count >= 929 AND up.nt_count >= 260) OR up.total_count >= 1189)::BIGINT AS all_finishers_cnt,
+             ROUND(COUNT(up.user_id) FILTER (WHERE (up.ot_count >= 929 AND up.nt_count >= 260) OR up.total_count >= 1189)::NUMERIC / NULLIF(COUNT(up.user_id), 0) * 100, 1) AS all_rate,
+             COUNT(up.user_id) FILTER (WHERE up.ot_count >= 929)::BIGINT AS ot_finishers_cnt,
+             ROUND(COUNT(up.user_id) FILTER (WHERE up.ot_count >= 929)::NUMERIC / NULLIF(COUNT(up.user_id), 0) * 100, 1) AS ot_rate,
+             COUNT(up.user_id) FILTER (WHERE up.nt_count >= 260)::BIGINT AS nt_finishers_cnt,
+             ROUND(COUNT(up.user_id) FILTER (WHERE up.nt_count >= 260)::NUMERIC / NULLIF(COUNT(up.user_id), 0) * 100, 1) AS nt_rate
       FROM tgt_groups g
-      LEFT JOIN tgt_users u ON u.group_code = g.group_code
-      LEFT JOIN tgt_records r ON r.user_id = u.id
-      LEFT JOIN group_finisher_stats gfs ON gfs.group_code = g.group_code
-      GROUP BY g.group_code, g.group_nm, gfs.all_finishers_cnt, gfs.ot_finishers_cnt, gfs.nt_finishers_cnt
+      LEFT JOIN user_progress up ON up.group_code = g.group_code
+      GROUP BY g.group_code, g.group_nm
       ORDER BY total_chapters DESC, g.group_nm ASC
     ) sub
   ),
@@ -672,7 +698,7 @@ BEGIN
       LIMIT 5
     ) sub
   ),
-  -- 25. 비하인드 통계 6: 월별 최고 동참일 (각 달의 1위, 일괄 등록 세션 제외, pattern_records 기준)
+  -- 25. 비하인드 통계 6: 월별 최고 동참일 (각 달의 1위, 일괄 등록 세션 제외, daily_pattern_agg 재사용)
   behind_monthly_peak_attendance_days AS (
     SELECT COALESCE(JSONB_AGG(sub ORDER BY month ASC), '[]'::JSONB) AS json_val
     FROM (
@@ -684,23 +710,22 @@ BEGIN
              participation_rate,
              chapters
       FROM (
-        SELECT r.read_month AS month,
-               r.read_date::TEXT AS date,
-               (ARRAY['일','월','화','수','목','금','토'])[EXTRACT(DOW FROM r.read_date)::INT + 1] AS dow,
-               COUNT(DISTINCT r.user_id)::INT AS user_count,
+        SELECT d.read_month AS month,
+               d.read_date::TEXT AS date,
+               (ARRAY['일','월','화','수','목','금','토'])[EXTRACT(DOW FROM d.read_date)::INT + 1] AS dow,
+               d.users AS user_count,
                (SELECT COUNT(*)::INT FROM tgt_users) AS total_users,
                CASE WHEN (SELECT COUNT(*) FROM tgt_users) > 0
-                    THEN ROUND(COUNT(DISTINCT r.user_id)::NUMERIC / (SELECT COUNT(*) FROM tgt_users) * 100, 1)
+                    THEN ROUND(d.users::NUMERIC / (SELECT COUNT(*) FROM tgt_users) * 100, 1)
                     ELSE 0
                END AS participation_rate,
-               COUNT(*)::BIGINT AS chapters,
+               d.chapters,
                ROW_NUMBER() OVER (
-                 PARTITION BY r.read_month
-                 ORDER BY COUNT(DISTINCT r.user_id) DESC, COUNT(*) DESC, r.read_date DESC
+                 PARTITION BY d.read_month
+                 ORDER BY d.users DESC, d.chapters DESC, d.read_date DESC
                ) AS rn
-        FROM pattern_records r
-        GROUP BY r.read_month, r.read_date
-        HAVING COUNT(DISTINCT r.user_id) > 0
+        FROM daily_pattern_agg d
+        WHERE d.users > 0
       ) ranked
       WHERE rn = 1
       ORDER BY month ASC
