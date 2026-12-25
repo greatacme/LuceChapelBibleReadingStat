@@ -294,6 +294,27 @@
       </div>
     </section>
 
+    <!-- 1-2. 통독률 구간별 성도수 (전체 / 구약 / 신약) -->
+    <section class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5">
+        <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+          <span>🎯 통독률 구간별 성도수</span>
+          <span class="text-xs font-normal text-slate-600">전체 · 구약 · 신약 기준</span>
+        </h2>
+        <p class="text-[11px] text-slate-500">전체 참여 인원 대비 비율(%) 함께 표시 · 일괄 등록 포함</p>
+      </div>
+
+      <div id="readingRateBracketsGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="col-span-full py-8 text-center text-slate-400 bg-white rounded-2xl border border-slate-200/80 text-xs">
+          통독률 구간별 성도수 데이터를 불러오는 중입니다...
+        </div>
+      </div>
+
+      <p class="text-[11px] text-slate-500 px-1">
+        * 구간 기준: 100%(완독) · 90%~99%(90% 이상~100% 미만) · 80%~89%(80% 이상~90% 미만) · 50%~79%(50% 이상~80% 미만)
+      </p>
+    </section>
+
     <!-- 3. 조별 통독 현황 (차트 2종 + 완독률 표) -->
     <section class="space-y-4">
       <div class="flex items-center justify-between">
@@ -847,7 +868,7 @@
         <span>Luce Chapel Bible Reading</span>
       </div>
       <div>
-        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.11.261210.1605</span>
+        데이터베이스: ReadBible2026 Supabase 연동 • <span class="inline-block whitespace-nowrap">ver.1.12.261225.1642</span>
       </div>
     </div>
   </footer>
@@ -900,7 +921,7 @@
     )
 
     // 전역 상태 변수
-    const APP_VERSION = 'ver.1.11.261210.1605'
+    const APP_VERSION = 'ver.1.12.261225.1642'
     let currentMinistryCd = '0'
     let currentFinisherTab = 'all'
     let dashboardData = null
@@ -1087,6 +1108,9 @@
       document.getElementById('kpiNtRate').textContent = `${Number(overview.nt_rate || 0).toFixed(1)}%`
       document.getElementById('kpiNtProgressBar').style.width = `${Math.min(100, overview.nt_rate || 0)}%`
 
+      // 1-2. 통독률 구간별 성도수 (전체 / 구약 / 신약)
+      renderReadingRateBrackets(dashboardData.personal_progress)
+
       // 2. Top 5 / Bottom 5 렌더링 (장수 및 참여 인원수)
       const fallbackUserRanks = deriveUserDayRanks(daily_trend || [], Number((overview && overview.total_users) || 0))
       const topUserDays = Array.isArray(dashboardData.top_user_days) ? dashboardData.top_user_days : fallbackUserRanks.top
@@ -1114,6 +1138,155 @@
 
       // 6. 비하인드 통계 렌더링
       renderBehindStats(dashboardData.behind_stats)
+    }
+
+    // =========================================================================
+    // 1-2. 통독률 구간별 성도수 계산 및 렌더링 (전체 / 구약 / 신약)
+    // =========================================================================
+    function calculateReadingRateBrackets(personalProgress) {
+      const scopes = [
+        { key: 'all', label: '전체 성경', icon: '🏆', totalChapters: 1189, countField: 'total_count', theme: 'blue' },
+        { key: 'ot', label: '구약 성경', icon: '📜', totalChapters: 929, countField: 'ot_count', theme: 'amber' },
+        { key: 'nt', label: '신약 성경', icon: '✝️', totalChapters: 260, countField: 'nt_count', theme: 'emerald' }
+      ]
+
+      const list = Array.isArray(personalProgress) ? personalProgress : []
+      const totalUsers = list.length
+
+      return scopes.map(scope => {
+        const counts = { b100: 0, b90: 0, b80: 0, b50: 0 }
+
+        list.forEach(item => {
+          const chapters = Number(item[scope.countField] || 0)
+          const isComplete = scope.key === 'all'
+            ? ((Number(item.ot_count || 0) >= 929 && Number(item.nt_count || 0) >= 260) || chapters >= scope.totalChapters)
+            : chapters >= scope.totalChapters
+          const rate = (chapters / scope.totalChapters) * 100
+
+          if (isComplete) {
+            counts.b100++
+          } else if (rate >= 90) {
+            counts.b90++
+          } else if (rate >= 80) {
+            counts.b80++
+          } else if (rate >= 50) {
+            counts.b50++
+          }
+        })
+
+        const over50Count = counts.b100 + counts.b90 + counts.b80 + counts.b50
+        const toPct = (cnt) => totalUsers > 0 ? (cnt / totalUsers) * 100 : 0
+
+        return {
+          ...scope,
+          totalUsers,
+          over50Count,
+          over50Rate: toPct(over50Count),
+          brackets: [
+            { id: '100', label: '100%', tag: '완독', count: counts.b100, rate: toPct(counts.b100) },
+            { id: '90-99', label: '90% ~ 99%', tag: '', count: counts.b90, rate: toPct(counts.b90) },
+            { id: '80-89', label: '80% ~ 89%', tag: '', count: counts.b80, rate: toPct(counts.b80) },
+            { id: '50-79', label: '50% ~ 79%', tag: '', count: counts.b50, rate: toPct(counts.b50) }
+          ]
+        }
+      })
+    }
+
+    function renderReadingRateBrackets(personalProgress) {
+      const container = document.getElementById('readingRateBracketsGrid')
+      if (!container) return
+
+      if (!Array.isArray(personalProgress)) {
+        container.innerHTML = '<div class="col-span-full py-8 text-center text-slate-500 bg-white rounded-2xl border border-slate-200/80 text-xs">최신 통계 SQL 함수 적용 후 표시됩니다.</div>'
+        return
+      }
+
+      const themeStyles = {
+        blue: {
+          cardBorder: 'border-blue-200/80 hover:border-blue-400',
+          headerBg: 'bg-gradient-to-r from-blue-50/90 to-white',
+          titleText: 'text-blue-950',
+          subText: 'text-blue-700',
+          summaryBadge: 'bg-blue-100 text-blue-900',
+          topRowBg: 'bg-blue-50/80 border-blue-200/80',
+          topTag: 'bg-blue-600 text-white',
+          countText: 'text-blue-950',
+          rateBadge: 'bg-blue-100/80 text-blue-800',
+          track: 'bg-blue-100',
+          bars: ['bg-blue-700', 'bg-blue-500', 'bg-blue-400', 'bg-blue-300']
+        },
+        amber: {
+          cardBorder: 'border-amber-200/80 hover:border-amber-400',
+          headerBg: 'bg-gradient-to-r from-amber-50/90 to-white',
+          titleText: 'text-amber-950',
+          subText: 'text-amber-700',
+          summaryBadge: 'bg-amber-100 text-amber-900',
+          topRowBg: 'bg-amber-50/80 border-amber-200/80',
+          topTag: 'bg-amber-600 text-white',
+          countText: 'text-amber-950',
+          rateBadge: 'bg-amber-100/80 text-amber-900',
+          track: 'bg-amber-100',
+          bars: ['bg-amber-600', 'bg-amber-500', 'bg-amber-400', 'bg-amber-300']
+        },
+        emerald: {
+          cardBorder: 'border-emerald-200/80 hover:border-emerald-400',
+          headerBg: 'bg-gradient-to-r from-emerald-50/90 to-white',
+          titleText: 'text-emerald-950',
+          subText: 'text-emerald-700',
+          summaryBadge: 'bg-emerald-100 text-emerald-900',
+          topRowBg: 'bg-emerald-50/80 border-emerald-200/80',
+          topTag: 'bg-emerald-600 text-white',
+          countText: 'text-emerald-950',
+          rateBadge: 'bg-emerald-100/80 text-emerald-900',
+          track: 'bg-emerald-100',
+          bars: ['bg-emerald-600', 'bg-emerald-500', 'bg-emerald-400', 'bg-emerald-300']
+        }
+      }
+
+      const cards = calculateReadingRateBrackets(personalProgress)
+
+      container.innerHTML = cards.map(card => {
+        const s = themeStyles[card.theme]
+        const rowsHtml = card.brackets.map((b, idx) => {
+          const isTop = idx === 0
+          const barWidth = Math.min(100, Math.max(0, b.rate))
+          return `
+            <div class="p-2.5 rounded-xl border ${isTop ? s.topRowBg : 'bg-slate-50/70 border-slate-200/70'} space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-xs font-extrabold ${isTop ? s.titleText : 'text-slate-800'}">${b.label}</span>
+                  ${b.tag ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${s.topTag}">${b.tag}</span>` : ''}
+                </div>
+                <div class="flex items-baseline gap-1.5">
+                  <span class="text-sm font-extrabold ${isTop ? s.countText : 'text-slate-900'}">${b.count.toLocaleString()}<span class="text-[11px] font-semibold text-slate-600 ml-0.5">명</span></span>
+                  <span class="text-[10px] font-bold px-1.5 py-0.5 rounded ${isTop ? s.rateBadge : 'bg-slate-200/70 text-slate-700'}">${b.rate.toFixed(1)}%</span>
+                </div>
+              </div>
+              <div class="w-full ${s.track} h-1.5 rounded-full overflow-hidden">
+                <div class="${s.bars[idx]} h-full rounded-full transition-all duration-500" style="width: ${barWidth}%"></div>
+              </div>
+            </div>
+          `
+        }).join('')
+
+        return `
+          <div class="bg-white rounded-2xl shadow-sm border ${s.cardBorder} transition overflow-hidden flex flex-col justify-between">
+            <div class="${s.headerBg} px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <span class="text-base">${card.icon}</span>
+                <h3 class="text-sm font-extrabold ${s.titleText}">${card.label}</h3>
+                <span class="text-[11px] font-medium ${s.subText}">(${card.totalChapters.toLocaleString()}장)</span>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full ${s.summaryBadge} whitespace-nowrap">
+                50%↑ ${card.over50Count.toLocaleString()}명 (${card.over50Rate.toFixed(1)}%)
+              </span>
+            </div>
+            <div class="p-4 space-y-2.5 flex-1">
+              ${rowsHtml}
+            </div>
+          </div>
+        `
+      }).join('')
     }
 
     // =========================================================================
@@ -2502,8 +2675,10 @@
         groups: mockGroups,
         personal_progress: [
           { user_id: 'sample-1', nickname: '샘플 성도 1', group_nm: '7조', total_count: 1189, ot_count: 929, nt_count: 260, all_finished_at: '2026-09-14', ot_finished_at: '2026-08-20', nt_finished_at: '2026-06-12' },
-          { user_id: 'sample-2', nickname: '샘플 성도 2', group_nm: '개인', total_count: 650, ot_count: 450, nt_count: 200 },
-          { user_id: 'sample-3', nickname: '샘플 성도 3', group_nm: '개인', total_count: 0, ot_count: 0, nt_count: 0 }
+          { user_id: 'sample-2', nickname: '샘플 성도 2', group_nm: '11.여디디야', total_count: 1110, ot_count: 850, nt_count: 260, nt_finished_at: '2026-07-02' },
+          { user_id: 'sample-3', nickname: '샘플 성도 3', group_nm: '성경통독 보대원2', total_count: 1005, ot_count: 765, nt_count: 240 },
+          { user_id: 'sample-4', nickname: '샘플 성도 4', group_nm: '개인', total_count: 650, ot_count: 450, nt_count: 200 },
+          { user_id: 'sample-5', nickname: '샘플 성도 5', group_nm: '개인', total_count: 0, ot_count: 0, nt_count: 0 }
         ],
         finishers: {
           all: [
